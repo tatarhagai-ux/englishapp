@@ -16,7 +16,7 @@ const STEPS = [
     key: "azure" as const,
     title: "Azure Speech (optional, free tier)",
     vars: ["AZURE_SPEECH_KEY", "AZURE_SPEECH_REGION"],
-    why: "Natural voices and pronunciation scores. Without it, the app uses your browser's own voices and speech recognition (best in Edge or Chrome), and checks which words were heard instead of scoring sounds.",
+    why: "Pronunciation scores for single sounds. Voices and speech recognition already work on the OpenRouter key, so you can skip this one.",
     link: {
       href: "https://portal.azure.com/#create/Microsoft.CognitiveServicesSpeechServices",
       label: "Create Speech resource",

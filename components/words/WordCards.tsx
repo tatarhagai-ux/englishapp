@@ -101,8 +101,8 @@ export function WordCards() {
         </section>
       )}
 
-      <section className="rounded-3xl bg-accent p-5 text-white" style={{ boxShadow: "0 6px 0 var(--accent-deep)" }}>
-        <p className="text-xs font-extrabold uppercase tracking-wider">Today</p>
+      <section className="rounded-3xl bg-accent p-5 text-white">
+        <p className="text-xs font-extrabold">Today</p>
         <p className="mt-1 text-2xl font-black">
           {all.due.length} to review · {all.fresh.length} new
         </p>
@@ -111,7 +111,7 @@ export function WordCards() {
           type="button"
           onClick={() => start("all")}
           disabled={all.due.length + all.fresh.length === 0}
-          className="btn-3d btn-go mt-4 w-full py-3.5 uppercase disabled:opacity-60"
+          className="btn-3d btn-go mt-4 w-full py-3.5 disabled:opacity-60"
         >
           {all.due.length + all.fresh.length > 0
             ? "Study now"
@@ -336,7 +336,7 @@ function Study({ queue: initial, onDone }: { queue: PhraseRecord[]; onDone: (n: 
     <div className="space-y-5">
       <header className="space-y-2">
         <div className="flex items-center justify-between">
-          <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-faint">
+          <p className="flex items-center gap-1.5 text-xs font-extrabold text-faint">
             <Layers className="size-4 text-accent" aria-hidden /> Word cards
             {isUnstudied(card) && <span className="rounded-md bg-xp/20 px-1.5 py-0.5 text-xp">New</span>}
           </p>
@@ -357,9 +357,7 @@ function Study({ queue: initial, onDone }: { queue: PhraseRecord[]; onDone: (n: 
       </header>
 
       <section className="tile min-h-64 space-y-4 p-5">
-        <p className="text-xs font-extrabold uppercase tracking-wider text-faint">
-          {flipped ? "The word" : "What's the word?"}
-        </p>
+        <p className="text-xs font-extrabold text-faint">{flipped ? "The word" : "What's the word?"}</p>
         {flipped ? (
           <div className="flex items-center gap-3">
             <p className="flex-1 text-3xl font-black leading-tight">{card.text}</p>

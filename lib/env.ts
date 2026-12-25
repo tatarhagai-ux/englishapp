@@ -20,6 +20,9 @@ const schema = z.object({
   LLM_ANALYZER_MODEL: z.string().optional(),
   /** Speech-to-text model on OpenRouter's transcription endpoint (optional override). */
   STT_MODEL: z.string().optional(),
+  /** The tutor's voice on OpenRouter's speech endpoint (optional overrides). */
+  TTS_MODEL: z.string().optional(),
+  TTS_VOICE: z.string().optional(),
 
   NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(10).optional(),

@@ -29,10 +29,13 @@ export interface Prefs {
   voiceTipSeen: boolean;
   /**
    * Write down what he says with a speech model on the server (much better with an accent)
-   * instead of the phone's own recognizer. Costs about half a cent per minute of speech, so
-   * it's off until he turns it on.
+   * instead of the phone's own recognizer. Well under a cent a conversation, so it's on.
    */
   accurateSpeech: boolean;
+  /** Tap mode: show what was heard and wait for Send. Off = it goes out on stop, with an Edit button. */
+  checkBeforeSend: boolean;
+  /** Which round of default changes this device already got (see load). */
+  revision: number;
 }
 
 const KEY = "sw_prefs_v1";
@@ -47,7 +50,9 @@ const DEFAULTS: Prefs = {
   micMode: "tap",
   theme: "dark",
   voiceTipSeen: false,
-  accurateSpeech: false,
+  accurateSpeech: true,
+  checkBeforeSend: false,
+  revision: 2,
 };
 
 const listeners = new Set<() => void>();
@@ -56,7 +61,12 @@ let snapshot: Prefs | null = null;
 function load(): Prefs {
   try {
     const raw = window.localStorage.getItem(KEY);
-    return raw ? { ...DEFAULTS, ...(JSON.parse(raw) as Partial<Prefs>) } : DEFAULTS;
+    if (!raw) return DEFAULTS;
+    const saved = JSON.parse(raw) as Partial<Prefs>;
+    // Older versions saved every setting, defaults included, so a changed default has to be
+    // applied once by hand. After that the choice in Settings is his.
+    if ((saved.revision ?? 1) < 2) saved.accurateSpeech = true;
+    return { ...DEFAULTS, ...saved, revision: 2 };
   } catch {
     return DEFAULTS;
   }

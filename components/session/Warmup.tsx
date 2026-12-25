@@ -136,7 +136,7 @@ export function Warmup({
     >
       <header className="space-y-2">
         <div className="flex items-center justify-between">
-          <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-faint">
+          <p className="flex items-center gap-1.5 text-xs font-extrabold text-faint">
             <Sparkles className="size-4 text-xp" aria-hidden /> {label}
           </p>
           <button type="button" onClick={finish} className="text-sm font-extrabold text-dim hover:text-text">
@@ -220,7 +220,7 @@ export function Warmup({
             <button
               type="button"
               onClick={next}
-              className="btn-3d btn-go flex w-full items-center justify-center gap-2 py-4 uppercase"
+              className="btn-3d btn-go flex w-full items-center justify-center gap-2 py-4"
             >
               {index + 1 >= items.length ? "Start the conversation" : "Next"}{" "}
               <ArrowRight className="size-5" aria-hidden />
@@ -244,7 +244,7 @@ export function Warmup({
               type="button"
               onClick={() => void speak()}
               disabled={mic.waiting}
-              className="btn-3d btn-go flex w-full items-center justify-center gap-2 py-4 uppercase disabled:opacity-70"
+              className="btn-3d btn-go flex w-full items-center justify-center gap-2 py-4 disabled:opacity-70"
             >
               {mic.busy ? (
                 <MicBusyLabel phase={mic.phase} />
@@ -276,13 +276,9 @@ export function Warmup({
               onChange={(e) => setTyped(e.target.value)}
               placeholder="Type the correct sentence…"
               autoComplete="off"
-              className="w-full rounded-xl border-2 border-line bg-elev-2 px-4 py-3 outline-none focus:border-accent"
+              className="w-full rounded-xl border border-line bg-elev-2 px-4 py-3 outline-none focus:border-accent"
             />
-            <button
-              type="submit"
-              disabled={!typed.trim()}
-              className="btn-3d btn-go w-full py-4 uppercase disabled:opacity-60"
-            >
+            <button type="submit" disabled={!typed.trim()} className="btn-3d btn-go w-full py-4 disabled:opacity-60">
               Check
             </button>
             {item.kind === "mistake" && (

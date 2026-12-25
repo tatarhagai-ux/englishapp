@@ -45,7 +45,7 @@ export function LessonHistory() {
 
       {days.map(({ day, items }) => (
         <section key={day} aria-label={friendlyDay(day, today)} className="space-y-2">
-          <h2 className="text-xs font-extrabold uppercase tracking-wider text-faint">{friendlyDay(day, today)}</h2>
+          <h2 className="text-xs font-extrabold text-faint">{friendlyDay(day, today)}</h2>
           <ul className="space-y-2">
             {items.map((s) => {
               const r = s.report;

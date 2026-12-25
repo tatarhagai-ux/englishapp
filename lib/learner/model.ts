@@ -558,7 +558,7 @@ export function statsFrom(state: LearnerState, today: string): LearnerStats {
     sessions: real.length,
     // The plan is 5 days a week, so two rest days in a row keep the streak alive.
     currentStreak: computeStreak(days, today, [], STREAK_REST_DAYS).current,
-    bestStreak: bestStreak(days),
+    bestStreak: bestStreak(days, STREAK_REST_DAYS),
     mistakesMastered: Object.values(state.errors).filter((e) => e.status === "mastered").length,
     stuckFreeSessions: real.filter((s) => s.stuckCount === 0 && s.endedAt).length,
     interviewScenariosDone: interviewDone.size,

@@ -1,7 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { browserSpeechActive, markAzureMissing, speakInBrowser, stopSpeaking } from "./browser-speech";
+import {
+  deviceVoiceActive,
+  markAzureMissing,
+  markCloudVoiceMissing,
+  speakInBrowser,
+  stopSpeaking,
+} from "./browser-speech";
+import { learner } from "./learner";
 
 export type TtsError = "not_configured" | "unauthorized" | "budget" | "network" | "provider";
 
@@ -10,6 +17,8 @@ export class TtsRequestError extends Error {
     super(kind);
   }
 }
+
+let failuresInARow = 0;
 
 export async function fetchSpeech(text: string, voiceId: string, rate: number, signal?: AbortSignal): Promise<Blob> {
   const res = await fetch("/api/tts", {
@@ -20,9 +29,20 @@ export async function fetchSpeech(text: string, voiceId: string, rate: number, s
   }).catch(() => {
     throw new TtsRequestError("network");
   });
-  if (res.ok) return res.blob();
+  if (res.ok) {
+    failuresInARow = 0;
+    const cost = Number(res.headers.get("x-cost-usd"));
+    if (cost > 0) {
+      learner.addSpend(null, cost);
+      // Only the OpenRouter voice names a price, and it is used only when Azure isn't set up.
+      markAzureMissing();
+    }
+    return res.blob();
+  }
+  // A voice service that keeps failing shouldn't add a wait to every sentence.
+  if (res.status !== 401 && ++failuresInARow >= 3) markCloudVoiceMissing();
   if (res.status === 503) {
-    markAzureMissing();
+    markCloudVoiceMissing();
     throw new TtsRequestError("not_configured");
   }
   if (res.status === 401) throw new TtsRequestError("unauthorized");
@@ -34,7 +54,7 @@ type PlayState = { key: string; status: "loading" | "playing" } | null;
 
 /**
  * Plays one clip at a time. Clips are cached as object URLs for the life of the page,
- * so replaying a sample costs nothing. Without Azure it uses the browser's voice instead.
+ * so replaying a sample costs nothing. Without an AI voice it uses the browser's voice instead.
  */
 export function useClipPlayer() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -42,6 +62,8 @@ export function useClipPlayer() {
   const abortRef = useRef<AbortController | null>(null);
   const [state, setState] = useState<PlayState>(null);
   const [error, setError] = useState<TtsError | null>(null);
+  /** The last clip came from the phone's own voice, not the AI one. */
+  const [onDevice, setOnDevice] = useState(false);
 
   useEffect(() => {
     const urls = cache.current;
@@ -60,6 +82,7 @@ export function useClipPlayer() {
   }, []);
 
   const speakFree = useCallback(async (key: string, text: string, voiceId: string, rate: number) => {
+    setOnDevice(true);
     setState({ key, status: "playing" });
     await speakInBrowser(text, voiceId, rate);
     setState((s) => (s?.key === key ? null : s));
@@ -71,7 +94,7 @@ export function useClipPlayer() {
       setError(null);
       setState({ key, status: "loading" });
       try {
-        if (browserSpeechActive()) return await speakFree(key, text, voiceId, rate);
+        if (deviceVoiceActive()) return await speakFree(key, text, voiceId, rate);
         let url = cache.current.get(key);
         if (!url) {
           const ctrl = new AbortController();
@@ -79,7 +102,8 @@ export function useClipPlayer() {
           try {
             url = URL.createObjectURL(await fetchSpeech(text, voiceId, rate, ctrl.signal));
           } catch (err) {
-            if (err instanceof TtsRequestError && err.kind === "not_configured") {
+            // Any trouble with the AI voice: the phone's own voice still reads it.
+            if (err instanceof TtsRequestError && err.kind !== "unauthorized") {
               return await speakFree(key, text, voiceId, rate);
             }
             throw err;
@@ -91,6 +115,7 @@ export function useClipPlayer() {
         audio.src = url;
         audio.onended = () => setState(null);
         await audio.play();
+        setOnDevice(false);
         setState({ key, status: "playing" });
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") return;
@@ -101,12 +126,12 @@ export function useClipPlayer() {
     [stop, speakFree],
   );
 
-  return { play, stop, state, error };
+  return { play, stop, state, error, onDevice };
 }
 
 /**
  * Play lines one after another, each in its own voice (listening stories). Resolves when the
- * last line ends or the signal aborts. Without Azure it uses the browser's voices.
+ * last line ends or the signal aborts. Without an AI voice it uses the browser's voices.
  */
 export async function speakSequence(
   lines: { text: string; voiceId: string }[],
@@ -126,7 +151,7 @@ export async function speakSequence(
       if (signal?.aborted) return;
       opts.onLine?.(i);
       const { text, voiceId } = lines[i];
-      if (!browserSpeechActive()) {
+      if (!deviceVoiceActive()) {
         let blob: Blob | null = null;
         try {
           blob = await fetchSpeech(text, voiceId, rate, signal);
@@ -134,7 +159,7 @@ export async function speakSequence(
           if (signal?.aborted) return;
           // Anything unexpected surfaces, so a caller never counts a line that never played.
           if (!(err instanceof TtsRequestError)) throw err;
-          // Any Azure problem (not set up, offline, over budget): the device voice still works.
+          // Any voice problem (not set up, offline, over budget): the device voice still works.
         }
         if (signal?.aborted) return;
         if (blob) {

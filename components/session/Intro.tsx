@@ -61,7 +61,7 @@ export function Intro({
   const speaker = characterName(scenario) ?? voice.displayName;
   const router = useRouter();
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col gap-5 px-4 py-6">
+    <div className="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 px-4 pt-4">
       <Link
         href="/"
         onClick={(e) => {
@@ -79,7 +79,7 @@ export function Intro({
       <header className="flex items-center gap-4">
         <Avatar name={speaker} size={64} />
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-wider text-faint">
+          <p className="text-xs font-extrabold text-faint">
             {CATEGORY_INFO[scenario.category].label} · {scenario.minutes} min
             {scenarioLevel(scenario) && <> · Level {scenarioLevel(scenario)}</>}
           </p>
@@ -99,7 +99,7 @@ export function Intro({
 
       {topic && (
         <section aria-label="Your topic" className="tile space-y-2 border-accent/60 p-5">
-          <p className="text-xs font-extrabold uppercase tracking-wider text-faint">Your topic</p>
+          <p className="text-xs font-extrabold text-faint">Your topic</p>
           <p className="text-xl font-black leading-snug">{topic.title}</p>
           <ol className="space-y-1 text-sm font-bold text-dim">
             {topic.points.map((pt, i) => (
@@ -114,12 +114,12 @@ export function Intro({
         </section>
       )}
 
-      <section className="rounded-3xl bg-accent p-5 text-white" style={{ boxShadow: "0 6px 0 var(--accent-deep)" }}>
-        <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider">
-          <Target className="size-4" aria-hidden /> Your mission
+      <section className="tile p-4">
+        <p className="flex items-center gap-1.5 text-xs font-extrabold">
+          <Target className="size-4 text-accent" aria-hidden /> Your mission
         </p>
         <p className="mt-1.5 text-lg font-extrabold leading-snug">{scenario.task}</p>
-        <ul className="mt-3 space-y-1 text-sm font-bold">
+        <ul className="mt-3 space-y-1 text-sm text-dim">
           {scenario.successCriteria.map((c) => (
             <li key={c} className="flex gap-2">
               <span aria-hidden>○</span>
@@ -132,10 +132,7 @@ export function Intro({
       {format && (
         <section aria-labelledby="format-title" className="tile space-y-2 border-accent/60 p-4">
           <div className="flex items-center justify-between gap-2">
-            <h2
-              id="format-title"
-              className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-faint"
-            >
+            <h2 id="format-title" className="flex items-center gap-1.5 text-xs font-extrabold text-faint">
               <MessagesSquare className="size-4 text-accent" aria-hidden /> Today&apos;s conversation · {format.title}
             </h2>
             {onSwapFormat && (
@@ -171,79 +168,84 @@ export function Intro({
         </section>
       )}
 
-      {challenge && (
-        <section aria-labelledby="challenge-title" className="tile space-y-2 border-xp/60 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2
-              id="challenge-title"
-              className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-faint"
-            >
-              <Flame className="size-4 text-xp" aria-hidden /> Today&apos;s challenge · {challenge.title}
-            </h2>
-            {onSwapChallenge && (
-              <button
-                type="button"
-                onClick={onSwapChallenge}
-                className="tap inline-flex shrink-0 items-center gap-1 text-xs font-extrabold text-accent"
-              >
-                <Shuffle className="size-3.5" aria-hidden /> Another
-              </button>
-            )}
-          </div>
-          <p className="font-bold">{challenge.task}</p>
-          {hebrewHelp && (
-            <p dir="rtl" lang="he" className="text-sm text-dim">
-              {challenge.taskHe}
-            </p>
+      <details className="tile p-4">
+        <summary className="cursor-pointer font-extrabold">
+          {challenge ? "A challenge and phrases to try" : "Phrases to try"}
+        </summary>
+        <div className="mt-4 space-y-5">
+          {challenge && (
+            <section aria-labelledby="challenge-title" className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h2 id="challenge-title" className="flex items-center gap-1.5 text-xs font-extrabold text-faint">
+                  <Flame className="size-4 text-xp" aria-hidden /> Today&apos;s challenge · {challenge.title}
+                </h2>
+                {onSwapChallenge && (
+                  <button
+                    type="button"
+                    onClick={onSwapChallenge}
+                    className="tap inline-flex shrink-0 items-center gap-1 text-xs font-extrabold text-accent"
+                  >
+                    <Shuffle className="size-3.5" aria-hidden /> Another
+                  </button>
+                )}
+              </div>
+              <p className="font-bold">{challenge.task}</p>
+              {hebrewHelp && (
+                <p dir="rtl" lang="he" className="text-sm text-dim">
+                  {challenge.taskHe}
+                </p>
+              )}
+            </section>
           )}
-        </section>
-      )}
 
-      <section aria-labelledby="phrases-title">
-        <h2 id="phrases-title" className="text-sm font-extrabold uppercase tracking-wider text-faint">
-          Phrases to try
-        </h2>
-        <ul className="mt-2 flex flex-wrap gap-2">
-          {scenario.phrases.map((p) => (
-            <li key={p} className="rounded-xl border-2 border-line bg-elev px-3 py-1.5 text-sm font-bold">
-              {p}
-            </li>
-          ))}
-        </ul>
-      </section>
+          <section aria-labelledby="phrases-title">
+            <h2 id="phrases-title" className="text-sm font-extrabold text-faint">
+              Phrases to try
+            </h2>
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {scenario.phrases.map((p) => (
+                <li key={p} className="rounded-xl border border-line bg-elev px-3 py-1.5 text-sm font-bold">
+                  {p}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      </details>
 
-      <div role="group" aria-label="How do you want to practice?" className="grid grid-cols-2 gap-3">
-        {(
-          [
-            { m: "voice", icon: Mic, title: "Speak", detail: "Talk out loud" },
-            { m: "quiet", icon: Keyboard, title: "Quiet mode", detail: "Type, hear the reply" },
-          ] as const
-        ).map(({ m, icon: Icon, title, detail }) => (
-          <button
-            key={m}
-            type="button"
-            onClick={() => onMode(m)}
-            aria-pressed={mode === m}
-            className={clsx(
-              "tile flex flex-col items-start gap-1 p-3.5 text-left transition-colors",
-              mode === m ? "border-accent bg-accent-soft" : "hover:border-accent/50",
-            )}
-          >
-            <Icon className={clsx("size-5", mode === m ? "text-accent" : "text-dim")} aria-hidden />
-            <span className="font-extrabold">{title}</span>
-            <span className="text-xs font-bold text-dim">{detail}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-auto space-y-3 pb-2">
+      <div className="sticky bottom-0 -mx-4 mt-auto space-y-3 border-t border-line bg-bg px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
         {blockedReason && (
           <p role="alert" className="rounded-xl bg-bad/10 p-3 text-sm font-bold text-bad">
             {blockedReason}
           </p>
         )}
+        <div
+          role="group"
+          aria-label="How do you want to practice?"
+          className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-elev p-1"
+        >
+          {(
+            [
+              { m: "voice", icon: Mic, title: "Speak" },
+              { m: "quiet", icon: Keyboard, title: "Quiet mode (type)" },
+            ] as const
+          ).map(({ m, icon: Icon, title }) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => onMode(m)}
+              aria-pressed={mode === m}
+              className={clsx(
+                "flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-extrabold",
+                mode === m ? "bg-elev-2 text-text" : "text-dim hover:text-text",
+              )}
+            >
+              <Icon className="size-4" aria-hidden /> {title}
+            </button>
+          ))}
+        </div>
         {onResume && (
-          <button type="button" onClick={onResume} className="btn-3d btn-go w-full py-3.5 uppercase">
+          <button type="button" onClick={onResume} className="btn-3d btn-go w-full py-3.5">
             Continue where you left off
           </button>
         )}
@@ -251,9 +253,15 @@ export function Intro({
           type="button"
           onClick={onStart}
           disabled={starting || Boolean(blockedReason)}
-          className="btn-3d btn-go w-full py-4 text-lg uppercase disabled:opacity-60"
+          className={clsx("btn-3d w-full disabled:opacity-60", onResume ? "btn-ghost py-3" : "btn-go py-4 text-lg")}
         >
-          {starting ? "Starting…" : warmupCount > 0 ? `Warm up (${warmupCount}) & start` : "Start conversation"}
+          {starting
+            ? "Starting…"
+            : onResume
+              ? "Start over"
+              : warmupCount > 0
+                ? `Warm up (${warmupCount}) & start`
+                : "Start conversation"}
         </button>
       </div>
     </div>

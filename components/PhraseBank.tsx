@@ -110,7 +110,7 @@ export function PhraseBank() {
             onChange={(e) => setRaw(e.target.value)}
             rows={6}
             placeholder={"tactical empathy\ncalibrated question\nhigh availability\nfollow up"}
-            className="w-full rounded-xl border-2 border-line bg-elev-2 px-3 py-2 outline-none focus:border-accent"
+            className="w-full rounded-xl border border-line bg-elev-2 px-3 py-2 outline-none focus:border-accent"
           />
           <label htmlFor="import-tag" className="block text-sm font-bold text-dim">
             Where are they from? (optional)
@@ -120,7 +120,7 @@ export function PhraseBank() {
             value={tag}
             onChange={(e) => setTag(e.target.value)}
             placeholder="Never Split the Difference, AZ-900…"
-            className="w-full rounded-xl border-2 border-line bg-elev-2 px-3 py-2 outline-none focus:border-accent"
+            className="w-full rounded-xl border border-line bg-elev-2 px-3 py-2 outline-none focus:border-accent"
           />
           <p className="text-xs font-bold text-faint">
             {items.length} item{items.length === 1 ? "" : "s"} detected
@@ -175,7 +175,7 @@ export function PhraseBank() {
               onClick={() => setFilter(t)}
               aria-pressed={filter === t}
               className={clsx(
-                "rounded-full border-2 px-3 py-1 text-sm font-extrabold",
+                "rounded-full border px-3 py-1 text-sm font-extrabold",
                 filter === t ? "border-accent bg-accent-soft text-accent" : "border-line text-dim",
               )}
             >

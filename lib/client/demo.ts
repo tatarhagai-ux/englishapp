@@ -92,6 +92,14 @@ export function demoAnalysis(scenario: Scenario, turns: Turn[]): Analysis {
     felt_en:
       "This is where your tutor tells you how the conversation felt: where you flowed, where you searched for a word, and what stood out.",
     felt_he: "כאן המורה מספר איך השיחה הרגישה: איפה זרמת, איפה חיפשת מילה, ומה בלט.",
+    focus: {
+      point_en: "Use have been + -ing for things that started in the past and still go on.",
+      point_he: "להשתמש ב-have been + -ing לדברים שהתחילו בעבר ועדיין נמשכים.",
+      said: "I live in Shoham for ten years.",
+      better: "I've been living in Shoham for ten years.",
+      try_en: "Next time, answer one question with “I've been…”.",
+      try_he: "בשיחה הבאה, תענה על שאלה אחת עם “I've been…”.",
+    },
     next_steps: [
       {
         kind: "say",

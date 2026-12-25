@@ -6,7 +6,7 @@ import { Check, ChevronDown, ChevronLeft, Loader2, Play, Smartphone, Square, Wre
 import clsx from "clsx";
 import { VOICES, sampleLine, type Gender, type Voice } from "@/content/voices";
 import { usePrefs } from "@/lib/client/prefs";
-import { browserSpeechActive, deviceVoiceNames } from "@/lib/client/browser-speech";
+import { deviceVoiceNames } from "@/lib/client/browser-speech";
 import { useClipPlayer, type TtsError } from "@/lib/client/tts";
 import { Avatar } from "@/components/Avatar";
 
@@ -23,7 +23,7 @@ const FILTERS: { value: Gender | "all"; label: string }[] = [
 ];
 
 const ERROR_TEXT: Record<TtsError, string> = {
-  not_configured: "Voices need the Azure Speech key. Finish setup first.",
+  not_configured: "Voices aren't connected yet. Finish setup first.",
   unauthorized: "Your session expired. Reload the page and unlock again.",
   budget: "This month's spending cap is reached.",
   network: "No connection. Check your internet and try again.",
@@ -77,9 +77,10 @@ export default function VoicePickerPage() {
 
       <AndroidVoiceTip />
 
-      {browserSpeechActive() && (
+      {player.onDevice && (
         <p role="status" className="text-sm text-dim">
-          Playing your browser&apos;s closest voice. The exact voice comes once Azure is connected.
+          Playing your browser&apos;s closest voice: the AI voice didn&apos;t answer or isn&apos;t connected.
+          Conversations still work.
         </p>
       )}
 
@@ -219,7 +220,7 @@ export default function VoicePickerPage() {
 }
 
 /**
- * Without Azure the voices come from the phone itself. This shows which one each character
+ * Without the AI voice, the voices come from the phone itself. This shows which one each character
  * gets, so it's clear when two share a voice (pitch and pace then tell them apart).
  */
 function DeviceVoices() {
@@ -261,8 +262,6 @@ function AndroidVoiceTip() {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     setAndroid(/Android/i.test(navigator.userAgent));
-    // Arriving from the Home card opens the steps right away.
-    if (window.location.hash === "#voice-tip") setOpen(true);
   }, []);
   if (!android) return null;
   return (

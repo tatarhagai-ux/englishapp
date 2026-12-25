@@ -41,7 +41,7 @@ export function HelperPanel({
       >
         <X className="size-4" />
       </button>
-      <p className="pr-6 text-xs font-extrabold uppercase tracking-wider text-faint">{title}</p>
+      <p className="pr-6 text-xs font-extrabold text-faint">{title}</p>
       {state.kind === "loading" && <Loader2 className="mt-2 size-5 animate-spin text-accent" aria-label="Loading" />}
       {state.kind === "hint" && (
         <ul className="mt-2 space-y-1.5">

@@ -18,6 +18,18 @@ export function browserSpeechActive(): boolean {
   return azureMissing;
 }
 
+/**
+ * The voice has its own switch: the AI voice (OpenRouter) can work while Azure's recognizer
+ * isn't set up. Flipped when the server has no voice at all, or after it keeps failing.
+ */
+let cloudVoiceOff = false;
+export function markCloudVoiceMissing() {
+  cloudVoiceOff = true;
+}
+export function deviceVoiceActive(): boolean {
+  return cloudVoiceOff;
+}
+
 // Synthesis ------------------------------------------------------------------------------
 
 export function canSpeak(): boolean {

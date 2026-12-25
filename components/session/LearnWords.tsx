@@ -64,7 +64,7 @@ export function LearnWords({
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col gap-5 px-4 py-6">
       <header className="space-y-2">
         <div className="flex items-center justify-between">
-          <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-faint">
+          <p className="flex items-center gap-1.5 text-xs font-extrabold text-faint">
             <BookOpen className="size-4 text-accent" aria-hidden /> Week {week} words · learn
           </p>
           <button type="button" onClick={onDone} className="text-sm font-extrabold text-dim hover:text-text">
@@ -138,11 +138,7 @@ export function LearnWords({
         ) : (
           <span />
         )}
-        <button
-          type="button"
-          onClick={next}
-          className="btn-3d btn-go flex items-center justify-center gap-2 py-3.5 uppercase"
-        >
+        <button type="button" onClick={next} className="btn-3d btn-go flex items-center justify-center gap-2 py-3.5">
           {index + 1 >= words.length ? "Start talking" : "Next"} <ArrowRight className="size-5" aria-hidden />
         </button>
       </div>

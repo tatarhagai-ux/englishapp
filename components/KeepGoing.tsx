@@ -19,7 +19,16 @@ export interface NextStep {
  * What to do when he wants more: the natural next conversation, something different, and
  * the short skill rounds. Shown at the end of a report and on Home once today is done.
  */
-export function KeepGoing({ next, avoid }: { next: NextStep | null; avoid: string[] }) {
+export function KeepGoing({
+  next,
+  avoid,
+  short = false,
+}: {
+  next: NextStep | null;
+  avoid: string[];
+  /** After a report: the next conversation and one alternative, nothing more. */
+  short?: boolean;
+}) {
   const state = useLearner();
   const other = differentScenario(state, [...avoid, ...(next ? [idFromHref(next.href)] : [])]);
   const due = warmupItems(state, new Date(), QUICK_REVIEW_MAX).length;
@@ -30,7 +39,7 @@ export function KeepGoing({ next, avoid }: { next: NextStep | null; avoid: strin
   return (
     <section aria-labelledby="keep-going-title" className="space-y-2.5">
       <h2 id="keep-going-title" className="font-black">
-        Want more?
+        {short ? "Next conversation" : "Want more?"}
       </h2>
       {next && (
         <Link
@@ -41,19 +50,21 @@ export function KeepGoing({ next, avoid }: { next: NextStep | null; avoid: strin
             <MessageCircle className="size-5" aria-hidden />
           </span>
           <span className="flex-1">
-            <span className="block text-xs font-extrabold uppercase tracking-wider text-faint">{next.label}</span>
+            <span className="block text-xs font-extrabold text-faint">{next.label}</span>
             <span className="block font-extrabold">{next.title}</span>
             <span className="block text-sm text-dim">{next.summary}</span>
           </span>
           <ArrowRight className="size-5 text-accent" aria-hidden />
         </Link>
       )}
-      <Option
-        href={`/session/${SURPRISE_ID}`}
-        icon={Sparkles}
-        title="Surprise conversation"
-        detail="A new topic and a new kind of conversation · 8 min"
-      />
+      {!short && (
+        <Option
+          href={`/session/${SURPRISE_ID}`}
+          icon={Sparkles}
+          title="Surprise conversation"
+          detail="A new topic and a new kind of conversation · 8 min"
+        />
+      )}
       {other && (
         <Option
           href={`/session/${other.id}`}
@@ -62,15 +73,17 @@ export function KeepGoing({ next, avoid }: { next: NextStep | null; avoid: strin
           detail={`${other.minutes} min · ${other.summary}`}
         />
       )}
-      <div className="grid grid-cols-2 gap-2.5">
-        {due > 0 ? (
-          <Option href="/review" icon={Repeat2} title="Quick review" detail={`${due} due · 2 min`} compact />
-        ) : (
-          <Option href="/pronounce" icon={Volume2} title="Pronunciation" detail="One sound · 3 min" compact />
-        )}
-        <Option href="/listen" icon={Headphones} title="Listening round" detail="Real speech · 3 min" compact />
-      </div>
-      {misses > 0 ? (
+      {!short && (
+        <div className="grid grid-cols-2 gap-2.5">
+          {due > 0 ? (
+            <Option href="/review" icon={Repeat2} title="Quick review" detail={`${due} due · 2 min`} compact />
+          ) : (
+            <Option href="/pronounce" icon={Volume2} title="Pronunciation" detail="One sound · 3 min" compact />
+          )}
+          <Option href="/listen" icon={Headphones} title="Listening round" detail="Real speech · 3 min" compact />
+        </div>
+      )}
+      {short ? null : misses > 0 ? (
         <Option
           href={`/say/${SAY_MISSES_ID}`}
           icon={Languages}

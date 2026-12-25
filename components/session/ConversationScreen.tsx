@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   Captions,
   CaptionsOff,
+  Ellipsis,
   Keyboard,
   Lightbulb,
   LifeBuoy,
@@ -18,7 +19,7 @@ import {
   Square,
   Snail,
   Sparkles,
-  X,
+  MessageCircleQuestion,
 } from "lucide-react";
 import clsx from "clsx";
 import { characterName, MINUTE_TALK_ID, scenarioById, SURPRISE_ID } from "@/content/scenarios";
@@ -65,9 +66,11 @@ import { MissionBar } from "./MissionBar";
 import { DEMO_TURNS, demoReply } from "@/lib/client/demo";
 import { HelperPanel, type HelperState } from "./HelperPanel";
 import { Orb, type OrbState } from "./Orb";
+import { Sheet } from "../Sheet";
+import { recordReplyWait } from "@/lib/client/latency";
 
 const SPEECH_ERROR_TEXT: Record<SpeechSetupError["kind"], string> = {
-  not_configured: "Speech isn't connected yet (Azure). Finish setup, or use quiet mode.",
+  not_configured: "Speech isn't connected yet. Finish setup, or use quiet mode.",
   unauthorized: "Your session expired. Reload and unlock again.",
   network: "Lost the connection to the speech service. Tap the mic to try again.",
   mic_denied: "The microphone is blocked. Allow it in the browser settings, or use quiet mode.",
@@ -137,8 +140,15 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
   const [error, setError] = useState<{ message: string; retry?: () => void } | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [draft, setDraft] = useState("");
-  /** Asking before ending early: the X sits where a thumb lands by accident. */
+  /** The Finish sheet (summary, keep talking, or pause for later) and the help sheet. */
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  /** A recorded answer is being written down, so there's nothing to tap for a moment. */
+  const [checking, setChecking] = useState(false);
+  /** The level check and the one-minute talk close by themselves; then he chooses what's next. */
+  const [wrapped, setWrapped] = useState(false);
+  /** Waiting for the fresh first line: nothing is shown until it's settled which line it is. */
+  const [openingLine, setOpeningLine] = useState(false);
   /** Paused: no mic, no voice, the clock stopped. Continue picks up right here. */
   const [paused, setPaused] = useState(false);
   const pausedRef = useRef(false);
@@ -151,8 +161,8 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
   const endedRef = useRef(false);
   const wrapSentRef = useRef(false);
   /**
-   * The time limit is a recommendation: when it's reached he can add 5 minutes or keep going
-   * with no limit. Extra seconds on top of the planned length; Infinity means no limit.
+   * The planned length is only a suggestion. When it's reached he is asked once whether to
+   * finish or keep talking; the conversation never ends on its own. Infinity = keep talking.
    */
   const [extraSeconds, setExtraSeconds] = useState(0);
   const extraRef = useRef(0);
@@ -169,6 +179,16 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
   const abortRef = useRef<AbortController | null>(null);
   /** True while a tutor reply is still streaming, so the audio queue going idle isn't "done". */
   const pendingRef = useRef(false);
+  /** He cut the tutor off: the rest of the reply still arrives as text, but isn't read out. */
+  const mutedRef = useRef(false);
+  /** The reply being written right now, so a new answer lands after it and not in its middle. */
+  const replyRef = useRef<Promise<void> | null>(null);
+  /** Stopping the voice on purpose (Edit): don't open the microphone because it went quiet. */
+  const holdRef = useRef(false);
+  /** Counts attempts to listen, so of two quick taps only the last one opens the microphone. */
+  const listenSeq = useRef(0);
+  const sentAtRef = useRef(0);
+  const lastSecondsRef = useRef(0);
   const freshOpenerRef = useRef<Promise<string | null> | null>(null);
   // How hard to pitch it today, from his recent conversations; fixed for this conversation.
   const tutorLevel = useMemo(
@@ -227,7 +247,9 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
 
   const stopListening = useCallback(async () => {
     clearSilence();
+    listenSeq.current++;
     setMicPaused(false);
+    setChecking(false);
     const l = listenerRef.current;
     listenerRef.current = null;
     setPartial("");
@@ -246,8 +268,10 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
       return router.push("/");
     }
     learner.finishSession(id);
+    learner.resumeSession(id);
     setPhase("finishing");
-    router.push(`/report/${id}`);
+    // Replace, so Back from the summary goes Home and not into an ended conversation.
+    router.replace(`/report/${id}`);
   }, [router, stopListening]);
 
   const requestTutorRef = useRef<() => Promise<void>>(async () => {});
@@ -257,6 +281,11 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
       const clean = text.trim();
       if (!clean || endedRef.current) return;
       await stopListening();
+      // He interrupted a reply that is still being written: let its text land first.
+      if (replyRef.current) await replyRef.current;
+      if (endedRef.current) return;
+      sentAtRef.current = Date.now();
+      lastSecondsRef.current = Math.round(seconds);
       setReview(null);
       setStuckNext(false);
       setHelper(null);
@@ -266,7 +295,8 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
         learner.appendTurn(sessionRef.current, turn, Math.round(seconds));
         if (input !== "text") learner.addSpeechUsage(sessionRef.current, { sttSeconds: seconds });
       }
-      await requestTutorRef.current();
+      // Paused in the meantime: the answer is kept, and Continue asks for the reply.
+      if (!pausedRef.current) await requestTutorRef.current();
     },
     [setTurnsBoth, stopListening],
   );
@@ -285,6 +315,10 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
     async (language: "en-US" | "he-IL" = "en-US", keep?: { text: string; seconds: number }) => {
       if (endedRef.current || pausedRef.current || modeRef.current !== "voice") return;
       await stopListening();
+      const seq = ++listenSeq.current;
+      // Anything that stops or restarts the microphone in the meantime wins.
+      await Promise.resolve();
+      if (seq !== listenSeq.current) return;
       setError(null);
       setReview(null);
       pttBuffer.current = keep ?? { text: "", seconds: 0 };
@@ -341,6 +375,7 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
           },
           onChecking: (busy) => {
             if (listenerRef.current !== listener) return;
+            setChecking(busy);
             // Recorded answers have no words while he talks; show that they're on the way.
             setPartial(busy ? `${pttBuffer.current.text} …`.trim() : pttBuffer.current.text);
           },
@@ -373,22 +408,29 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
   );
 
   const afterTutorSpoke = useCallback(() => {
-    if (endedRef.current || pausedRef.current) return;
+    if (endedRef.current || pausedRef.current || holdRef.current) return;
+    // He's already answering (he cut the tutor off): leave the microphone alone.
+    if (listenerRef.current) return;
     if (wrapSentRef.current && !pendingRef.current) {
-      void finish();
+      setOrb("idle");
+      setWrapped(true);
       return;
     }
     // The demo has wrapped up: no more listening, the sample report button takes over.
     const demoOver = demo && turnsRef.current.filter((t) => t.role === "learner").length >= DEMO_TURNS;
     if (modeRef.current === "voice" && handsFreeRef.current && !demoOver) void startListening();
     else setOrb("idle");
-  }, [demo, finish, startListening]);
+  }, [demo, startListening]);
 
   const ensureQueue = useCallback(() => {
     queueRef.current ??= new SpeechQueue({
       voiceId: voice.id,
       getRate: () => rateRef.current,
       onStart: () => setOrb("speaking"),
+      onSound: () => {
+        if (sentAtRef.current) recordReplyWait(Date.now() - sentAtRef.current);
+        sentAtRef.current = 0;
+      },
       onIdle: () => {
         if (!pendingRef.current) afterTutorSpoke();
       },
@@ -397,7 +439,7 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
         setError({
           message:
             err instanceof TtsRequestError && err.kind === "not_configured"
-              ? "The voice isn't connected yet (Azure). You can still read and reply."
+              ? "The voice isn't connected yet. You can still read and reply."
               : "Couldn't play the voice. You can still read and reply.",
         }),
     });
@@ -447,8 +489,14 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
   const requestTutor = useCallback(async () => {
     if (endedRef.current) return;
     const queue = ensureQueue();
-    const wrapUp = elapsedRef.current >= limitSeconds + extraRef.current;
+    // Ordinary conversations go on until he taps Finish. Only the short set pieces (the level
+    // check, the one-minute talk) have a closing line, and even then nothing leaves the screen.
+    const wrapUp = !!scenario.hidden && !demo && elapsedRef.current >= limitSeconds + extraRef.current;
     if (wrapUp) wrapSentRef.current = true;
+    mutedRef.current = false;
+    let settled = () => {};
+    const inFlight = new Promise<void>((resolve) => (settled = resolve));
+    replyRef.current = inFlight;
     setOrb("thinking");
     setError(null);
     pendingRef.current = true;
@@ -474,11 +522,11 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
         (delta) => {
           shown += delta;
           setPendingTutor(shown);
-          for (const sentence of chunker.push(delta)) queue.speak(sentence);
+          for (const sentence of chunker.push(delta)) if (!mutedRef.current) queue.speak(sentence);
         },
         ctrl.signal,
       );
-      for (const rest of chunker.flush()) queue.speak(rest);
+      for (const rest of chunker.flush()) if (!mutedRef.current) queue.speak(rest);
       const turn: Turn = { role: "tutor", text: res.text };
       setPendingTutor("");
       setTurnsBoth([...turnsRef.current, turn]);
@@ -488,6 +536,8 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
       // If the audio already finished (or failed), move on now; otherwise onIdle will.
       if (!queue.busy) afterTutorSpoke();
     } catch (err) {
+      // A newer request took over (Edit): this one has nothing left to clean up.
+      if (abortRef.current !== ctrl) return;
       pendingRef.current = false;
       setPendingTutor("");
       queue.stop();
@@ -496,6 +546,9 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
       setOrb("idle");
       const kind = err instanceof ApiError ? err.kind : "provider";
       setError({ message: API_ERROR_TEXT[kind], retry: () => void requestTutorRef.current() });
+    } finally {
+      settled();
+      if (replyRef.current === inFlight) replyRef.current = null;
     }
   }, [ensureQueue, chatBody, limitSeconds, scenario, demo, setTurnsBoth, addCost, afterTutorSpoke]);
 
@@ -538,6 +591,33 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
     if (turnsRef.current.at(-1)?.role === "learner") void requestTutorRef.current();
     else afterTutorSpoke();
   }, [afterTutorSpoke]);
+
+  /** Something came up: save it, stop the clock, and leave. Home offers to pick it up. */
+  const leaveForLater = useCallback(async () => {
+    await pause();
+    router.push("/");
+  }, [pause, router]);
+
+  /** Fix what was heard: take the last answer back (and the reply to it) and open it for editing. */
+  const editLast = useCallback(async () => {
+    const at = turnsRef.current.map((t) => t.role).lastIndexOf("learner");
+    if (at < 0 || endedRef.current) return;
+    const turn = turnsRef.current[at];
+    holdRef.current = true;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    pendingRef.current = false;
+    replyRef.current = null;
+    setPendingTutor("");
+    queueRef.current?.stop();
+    await stopListening();
+    holdRef.current = false;
+    setTurnsBoth(turnsRef.current.slice(0, at));
+    if (sessionRef.current) learner.takeBackFrom(sessionRef.current, at, lastSecondsRef.current);
+    setError(null);
+    setOrb("idle");
+    setReview({ text: turn.text, seconds: lastSecondsRef.current, stuck: turn.input === "stuck" });
+  }, [setTurnsBoth, stopListening]);
 
   // A call or switching apps pauses it, so nothing talks to an empty room and the clock waits.
   useEffect(() => {
@@ -630,7 +710,10 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
     freshOpenerRef.current = null;
     if (fresh && turnsRef.current.length === 1) {
       setOrb("thinking");
-      const text = await Promise.race([fresh, new Promise<null>((r) => setTimeout(() => r(null), 4000))]);
+      setOpeningLine(true);
+      const text = await Promise.race([fresh, new Promise<null>((r) => setTimeout(() => r(null), 2500))]);
+      setOpeningLine(false);
+      if (endedRef.current || pausedRef.current) return;
       if (text && turnsRef.current.length === 1 && sessionRef.current) {
         setTurnsBoth([{ role: "tutor", text }]);
         learner.replaceOpener(sessionRef.current, text);
@@ -647,10 +730,18 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
   const lastLearner = [...turns].reverse().find((t) => t.role === "learner" && t.input !== "stuck")?.text ?? "";
   const demoDone =
     demo && turns.at(-1)?.role === "tutor" && turns.filter((t) => t.role === "learner").length >= DEMO_TURNS;
-  const busy = orb === "thinking" || orb === "speaking";
+  // Help is there while the tutor talks too; it only waits while a reply is being thought up.
+  const busy = orb === "thinking" || checking;
+  /** Stop the voice for something he asked for, without the microphone opening by itself. */
+  const hush = () => {
+    holdRef.current = true;
+    interrupt();
+    holdRef.current = false;
+  };
 
   async function replay(rate: number) {
     if (!lastTutor || busy) return;
+    hush();
     await stopListening();
     learner.noteHelp(sessionRef.current, "replay");
     // The rate goes with the sentence: the device voice reads it only after an await.
@@ -686,6 +777,7 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
   async function onStuck() {
     if (busy) return;
     if (mode === "voice") {
+      hush();
       setStuckNext(true);
       await startListening("he-IL");
     } else {
@@ -695,15 +787,16 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
 
   /** Barge-in: talking or typing while the other side speaks cuts the audio short. */
   function interrupt() {
-    if (orb === "speaking") queueRef.current?.stop();
+    if (orb !== "speaking") return;
+    if (pendingRef.current) mutedRef.current = true;
+    queueRef.current?.stop();
   }
 
   async function onMic() {
-    if (orb === "thinking" || endedRef.current) return;
+    if (orb === "thinking" || checking || endedRef.current) return;
     if (orb === "speaking") {
-      // Hands-free starts listening by itself once the audio stops; tap-to-send needs a start.
-      interrupt();
-      if (!handsFree) await startListening();
+      hush();
+      await startListening();
       return;
     }
     if (orb === "listening") {
@@ -721,8 +814,14 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
       }
       await stopListening();
       setOrb("idle");
-      // Tap mode: show what was heard, to send, fix, add to or redo.
-      if (heard.text) setReview({ ...heard, stuck });
+      if (!heard.text) {
+        setStuckNext(false);
+        setError((e) => e ?? { message: SPEECH_ERROR_TEXT.no_speech });
+        return;
+      }
+      // Tap mode: it goes straight out (Edit takes it back), or waits for a check if he chose that.
+      if (prefs.checkBeforeSend) setReview({ ...heard, stuck });
+      else await submitLearner(heard.text, heard.seconds, stuck ? "stuck" : "voice");
       return;
     }
     await startListening();
@@ -812,86 +911,121 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
   const openEnded = !Number.isFinite(effectiveLimit);
   const progress = openEnded ? 1 : Math.min(1, elapsed / effectiveLimit);
   const timeUp = !openEnded && elapsed >= effectiveLimit;
-  const extendBy = (seconds: number) =>
-    setExtraSeconds(Number.isFinite(seconds) ? Math.max(extraSeconds, elapsed - limitSeconds) + seconds : Infinity);
+  const hasSpoken = turns.some((t) => t.role === "learner");
+  const plannedMinutes = Math.round(limitSeconds / 60);
+  /** No more questions about time: the conversation runs until he taps Finish. */
+  function keepTalking() {
+    setExtraSeconds(Infinity);
+    setConfirmEnd(false);
+    if (!wrapped) return;
+    setWrapped(false);
+    wrapSentRef.current = false;
+    if (mode === "voice" && handsFree) void startListening();
+  }
+  const lastIsVoice = [...turns].reverse().find((t) => t.role === "learner")?.input !== "text";
+  const canEdit = hasSpoken && mode === "voice" && lastIsVoice && !review && !demo && !wrapped && orb !== "listening";
+  const fromHelp = (action: () => void) => () => {
+    setHelpOpen(false);
+    action();
+  };
 
   return (
     <div className="mx-auto flex h-dvh max-w-xl flex-col">
-      <header className="flex items-center gap-3 px-4 pb-2 pt-4">
-        <button
-          type="button"
-          onClick={() => {
-            // Ending after the planned length isn't early, even when he chose to keep going.
-            const early = elapsedRef.current < limitSeconds && turnsRef.current.some((t) => t.role === "learner");
-            if (early) setConfirmEnd(true);
-            else void finish();
-          }}
-          aria-label="End conversation"
-          className="grid size-10 place-items-center rounded-xl border-2 border-line bg-elev text-dim hover:text-text"
-        >
-          <X className="size-5" />
-        </button>
-        <Orb state={orb} size={36} showLabel={false} />
-        <div className="flex-1">
-          <div className="flex items-baseline justify-between">
-            <p className="font-extrabold">
-              {speakerName}
-              {demo && (
-                <span className="ml-2 rounded-md bg-xp/20 px-1.5 py-0.5 text-xs font-black uppercase text-xp">
-                  Demo
-                </span>
-              )}
-            </p>
-            <p className="font-mono text-xs text-dim" aria-label="Elapsed time">
+      <header className="flex items-center gap-3 border-b border-line px-4 pb-3 pt-4">
+        <Orb state={orb} size={32} showLabel={false} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-extrabold">
+            {speakerName}
+            {demo && <span className="ml-2 rounded-md bg-xp/20 px-1.5 py-0.5 text-xs font-black text-xp">Demo</span>}
+          </p>
+          <p className="text-xs text-dim">
+            <span className="tabular-nums" aria-label="Elapsed time">
               {minutes}:{seconds}
-            </p>
-          </div>
-          <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-elev-2" aria-hidden>
-            <div
-              className="h-full rounded-full bg-go transition-[width] duration-1000"
-              style={{ width: `${progress * 100}%` }}
-            />
-          </div>
+            </span>
+            {!openEnded && ` of ${plannedMinutes} min`}
+          </p>
         </div>
         {!demo && (
           <button
             type="button"
             onClick={() => void pause()}
-            aria-label="Pause"
-            className="grid size-10 place-items-center rounded-xl border-2 border-line bg-elev text-dim hover:text-text"
+            className="btn-3d btn-ghost flex items-center gap-1.5 px-3 py-2 text-sm"
           >
-            <Pause className="size-5" />
+            <Pause className="size-4" aria-hidden /> Pause
           </button>
         )}
         <button
           type="button"
-          onClick={() => setHideText((v) => !v)}
-          aria-pressed={hideText}
-          aria-label={hideText ? "Show their text" : "Hide their text (listening practice)"}
-          className="grid size-10 place-items-center rounded-xl border-2 border-line bg-elev text-dim hover:text-text"
+          onClick={() => (hasSpoken ? setConfirmEnd(true) : void finish())}
+          className="btn-3d btn-ghost px-3 py-2 text-sm"
         >
-          {hideText ? <CaptionsOff className="size-5" /> : <Captions className="size-5" />}
+          Finish
         </button>
       </header>
+      <div className="h-0.5 bg-elev-2" aria-hidden>
+        <div className="h-full bg-accent transition-[width] duration-1000" style={{ width: `${progress * 100}%` }} />
+      </div>
 
       {confirmEnd && (
-        <div
-          role="alertdialog"
-          aria-labelledby="end-title"
-          className="mx-4 mb-2 space-y-2 rounded-xl border-2 border-line bg-elev p-3"
+        <Sheet
+          title="Finish this conversation?"
+          detail={`You've talked for ${minutes}:${seconds}. Your summary covers everything so far.`}
+          onClose={() => setConfirmEnd(false)}
         >
-          <p id="end-title" className="text-sm font-extrabold">
-            End now? Your report covers what you&apos;ve said so far.
-          </p>
-          <div className="flex gap-2">
-            <button type="button" onClick={() => void finish()} className="btn-3d btn-accent flex-1 py-2 text-sm">
-              End and see report
+          <button type="button" onClick={() => void finish()} className="btn-3d btn-go w-full py-3.5">
+            Finish and see summary
+          </button>
+          <button type="button" onClick={() => setConfirmEnd(false)} className="btn-3d btn-ghost w-full py-3.5">
+            Keep talking
+          </button>
+          {!demo && (
+            <button
+              type="button"
+              onClick={() => void leaveForLater()}
+              className="w-full py-3 text-sm font-extrabold text-accent"
+            >
+              Pause and come back later
             </button>
-            <button type="button" onClick={() => setConfirmEnd(false)} className="btn-3d btn-ghost flex-1 py-2 text-sm">
-              Keep talking
-            </button>
-          </div>
-        </div>
+          )}
+        </Sheet>
+      )}
+
+      {helpOpen && (
+        <Sheet title="Help" onClose={() => setHelpOpen(false)}>
+          <HelpRow
+            icon={Snail}
+            label="Say it slower"
+            detail="Hear the last line again at an easier pace"
+            onClick={fromHelp(() => void replay(0.75))}
+            disabled={!lastTutor}
+          />
+          <HelpRow
+            icon={MessageCircleQuestion}
+            label="What did they say?"
+            detail="The last line in simpler words, with Hebrew one tap away"
+            onClick={fromHelp(() => void runAssist("simplify"))}
+            disabled={!lastTutor}
+          />
+          <HelpRow
+            icon={Lightbulb}
+            label="Give me a hint"
+            detail="A few ways to start your answer"
+            onClick={fromHelp(() => void runAssist("hint"))}
+          />
+          <HelpRow
+            icon={Sparkles}
+            label="Say it better"
+            detail="Your last sentence, the way a native speaker says it"
+            onClick={fromHelp(() => void runAssist("better"))}
+            disabled={!lastLearner}
+          />
+          <HelpRow
+            icon={hideText ? CaptionsOff : Captions}
+            label={hideText ? "Show their text" : "Hide their text"}
+            detail="Hide it to practice listening"
+            onClick={fromHelp(() => setHideText((v) => !v))}
+          />
+        </Sheet>
       )}
 
       {paused && (
@@ -909,19 +1043,27 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
               Paused
             </h2>
             <p className="text-sm text-dim">
-              Your conversation is saved, and the clock is stopped at {minutes}:{seconds}. Continue now, or come back
-              later today from Home.
+              Saved at {minutes}:{seconds}. If you leave, it waits for you on Home until tomorrow.
             </p>
             <button
               type="button"
               onClick={resume}
-              className="btn-3d btn-go flex w-full items-center justify-center gap-2 py-3.5 text-lg uppercase"
+              className="btn-3d btn-go flex w-full items-center justify-center gap-2 py-3.5 text-lg"
             >
               <Play className="size-5" aria-hidden /> Continue
             </button>
             <Link href="/" className="btn-3d btn-ghost block w-full py-3 text-sm">
               Continue later
             </Link>
+            {hasSpoken && (
+              <button
+                type="button"
+                onClick={() => void finish()}
+                className="w-full py-2 text-sm font-extrabold text-accent"
+              >
+                Finish and see summary
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -930,7 +1072,8 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
 
       <main className="flex-1 overflow-y-auto px-4 py-3">
         <Transcript
-          turns={turns}
+          turns={openingLine ? [] : turns}
+          onEditLast={canEdit ? () => void editLast() : undefined}
           speakerName={speakerName}
           pendingTutor={pendingTutor}
           partial={partial}
@@ -965,32 +1108,61 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
 
       {helper && <HelperPanel state={helper} hebrewHelp={prefs.hebrewHelp} onClose={() => setHelper(null)} />}
 
-      <div className="flex gap-2 overflow-x-auto px-4 pb-3" role="toolbar" aria-label="Conversation help">
-        <Chip
-          icon={LifeBuoy}
-          label={stuckNext ? "Say it in Hebrew…" : "I'm stuck"}
-          onClick={() => void onStuck()}
-          active={stuckNext}
-          disabled={busy}
-        />
-        <Chip icon={Snail} label="Slower" onClick={() => void replay(0.75)} disabled={busy || !lastTutor} />
-        <Chip icon={Repeat} label="Repeat" onClick={() => void replay(rateRef.current)} disabled={busy || !lastTutor} />
-        <Chip icon={Lightbulb} label="Hint" onClick={() => void runAssist("hint")} disabled={busy} />
-        <Chip
-          icon={Sparkles}
-          label="Say it better"
-          onClick={() => void runAssist("better")}
-          disabled={busy || !lastLearner}
-        />
-        <Chip label="What did they say?" onClick={() => void runAssist("simplify")} disabled={busy || !lastTutor} />
-      </div>
+      {!wrapped && !demoDone && (
+        <div className="flex gap-2 px-4 pb-3" role="toolbar" aria-label="Conversation help">
+          <Chip
+            icon={LifeBuoy}
+            label={stuckNext ? "Say it in Hebrew…" : "I'm stuck"}
+            onClick={() => void onStuck()}
+            active={stuckNext}
+            disabled={busy}
+          />
+          <Chip
+            icon={Repeat}
+            label="Repeat"
+            onClick={() => void replay(rateRef.current)}
+            disabled={busy || !lastTutor}
+          />
+          <Chip icon={Ellipsis} label="More help" onClick={() => setHelpOpen(true)} disabled={busy} />
+        </div>
+      )}
 
-      <footer className="border-t-2 border-line px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+      {timeUp && !wrapped && !demo && (
+        <div
+          role="group"
+          aria-label="Planned time is up"
+          className="mx-4 mb-3 space-y-3 rounded-xl border border-accent/50 bg-accent-soft p-3"
+        >
+          <p className="text-sm">
+            <span className="font-extrabold">That&apos;s your {plannedMinutes} minutes.</span> Finish here, or stay as
+            long as you like.
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => void finish()} className="btn-3d btn-go py-2.5 text-sm">
+              See my summary
+            </button>
+            <button type="button" onClick={keepTalking} className="btn-3d btn-ghost py-2.5 text-sm">
+              Keep talking
+            </button>
+          </div>
+        </div>
+      )}
+
+      <footer className="border-t border-line px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
         {demoDone ? (
           // The scripted tutor has wrapped up: lead to the sample report instead of more of the same.
           <button type="button" onClick={() => void finish()} className="btn-3d btn-go w-full py-4 text-lg">
             See the sample report
           </button>
+        ) : wrapped ? (
+          <div className="space-y-2">
+            <button type="button" onClick={() => void finish()} className="btn-3d btn-go w-full py-3.5">
+              See my summary
+            </button>
+            <button type="button" onClick={keepTalking} className="btn-3d btn-ghost w-full py-3">
+              Keep talking
+            </button>
+          </div>
         ) : mode === "voice" && review ? (
           <div className="space-y-2" role="group" aria-label="Check before sending">
             <label htmlFor="heard" className="text-xs font-extrabold text-dim">
@@ -1003,7 +1175,7 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
               dir={review.stuck ? "rtl" : "auto"}
               lang={review.stuck ? "he" : "en"}
               rows={2}
-              className="max-h-32 w-full resize-none rounded-xl border-2 border-line bg-elev-2 px-3 py-2.5 font-bold outline-none focus:border-accent"
+              className="max-h-32 w-full resize-none rounded-xl border border-line bg-elev-2 px-3 py-2.5 font-bold outline-none focus:border-accent"
             />
             <div className="flex gap-2">
               <button
@@ -1042,7 +1214,7 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
               onClick={() => void switchMode()}
               className="flex flex-col items-center gap-1 text-[11px] font-extrabold text-dim"
             >
-              <span className="grid size-11 place-items-center rounded-xl border-2 border-line bg-elev">
+              <span className="grid size-11 place-items-center rounded-xl border border-line bg-elev">
                 <Keyboard className="size-5" aria-hidden />
               </span>
               Type
@@ -1051,10 +1223,10 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
               <button
                 type="button"
                 onClick={() => void onMic()}
-                disabled={orb === "thinking"}
+                disabled={orb === "thinking" || checking}
                 aria-label={orb === "listening" ? (handsFree ? "Send now" : "Done talking") : "Start talking"}
                 className={clsx(
-                  "btn-3d grid size-20 place-items-center rounded-[1.75rem] disabled:opacity-60",
+                  "btn-3d grid size-20 place-items-center rounded-full disabled:opacity-60",
                   orb === "listening" ? "btn-accent" : "btn-go",
                 )}
               >
@@ -1075,7 +1247,7 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
             >
               <span
                 className={clsx(
-                  "grid size-11 place-items-center rounded-xl border-2",
+                  "grid size-11 place-items-center rounded-xl border",
                   handsFree ? "border-accent bg-accent-soft text-accent" : "border-line bg-elev",
                 )}
               >
@@ -1090,7 +1262,7 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
               type="button"
               onClick={() => void switchMode()}
               aria-label="Switch to speaking"
-              className="grid size-12 shrink-0 place-items-center rounded-xl border-2 border-line bg-elev text-dim"
+              className="grid size-12 shrink-0 place-items-center rounded-xl border border-line bg-elev text-dim"
             >
               <Mic className="size-5" />
             </button>
@@ -1108,7 +1280,7 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
               lang={stuckNext ? "he" : "en"}
               rows={1}
               placeholder={stuckNext ? "כתוב בעברית מה רצית להגיד" : "Type your reply…"}
-              className="max-h-32 min-h-12 flex-1 resize-none rounded-xl border-2 border-line bg-elev-2 px-3 py-3 outline-none focus:border-accent"
+              className="max-h-32 min-h-12 flex-1 resize-none rounded-xl border border-line bg-elev-2 px-3 py-3 outline-none focus:border-accent"
             />
             <button
               type="submit"
@@ -1120,50 +1292,31 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
             </button>
           </form>
         )}
-        <p className="mt-2 text-center text-xs font-bold text-faint">
-          {orb === "listening"
-            ? micPaused
-              ? "The microphone paused. Tap to send what you said."
-              : stuckNext
-                ? handsFree
-                  ? "Say it in Hebrew. It sends after a short silence."
-                  : "Say it in Hebrew, then tap stop."
-                : handsFree
-                  ? "Listening. It sends after a short silence, or tap to send now."
-                  : "Listening. Take your time, then tap stop to check it."
-            : orb === "thinking"
-              ? `${speakerName} is thinking…`
-              : orb === "speaking"
-                ? `${speakerName} is talking…`
-                : mode === "voice"
-                  ? review
-                    ? "Nothing is sent until you tap Send."
-                    : "Tap the mic to talk."
-                  : "Quiet mode: type, and listen to the reply."}
+        <p className="mt-3 text-center text-sm text-dim" aria-live="polite">
+          {wrapped || demoDone
+            ? ""
+            : checking
+              ? "Writing down what you said…"
+              : orb === "listening"
+                ? micPaused
+                  ? "The microphone paused. Tap to send what you said."
+                  : stuckNext
+                    ? handsFree
+                      ? "Say it in Hebrew. It sends after a short silence."
+                      : "Say it in Hebrew, then tap stop."
+                    : handsFree
+                      ? "Listening. It sends after a short silence, or tap to send now."
+                      : "Listening. Take your time, then tap when you're done."
+                : orb === "thinking"
+                  ? `${speakerName} is thinking…`
+                  : orb === "speaking"
+                    ? `${speakerName} is talking. Tap the mic to jump in.`
+                    : mode === "voice"
+                      ? review
+                        ? "Nothing is sent until you tap Send."
+                        : "Tap the mic to talk."
+                      : "Quiet mode: type, and listen to the reply."}
         </p>
-        {sessionId && timeUp && !wrapSentRef.current && !demo && (
-          <div
-            role="group"
-            aria-label="Time is up"
-            className="mt-2 space-y-2 rounded-xl border-2 border-accent/50 bg-accent/10 p-2.5"
-          >
-            <p className="text-center text-xs font-extrabold text-accent">
-              {Math.round(limitSeconds / 60)} minutes are up. Your tutor wraps up after your next reply, unless you keep
-              going.
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => extendBy(5 * 60)} className="btn-3d btn-ghost py-2 text-sm">
-                +5 minutes
-              </button>
-              <button type="button" onClick={() => extendBy(Infinity)} className="btn-3d btn-go py-2 text-sm">
-                Keep going
-              </button>
-            </div>
-          </div>
-        )}
-        {sessionId && openEnded && !wrapSentRef.current && (
-          <p className="mt-1 text-center text-xs font-bold text-dim">No time limit. End whenever you like with ✕.</p>
-        )}
       </footer>
     </div>
   );
@@ -1194,6 +1347,35 @@ function Chip({
     >
       {Icon && <Icon className="size-4" aria-hidden />}
       {label}
+    </button>
+  );
+}
+
+function HelpRow({
+  icon: Icon,
+  label,
+  detail,
+  onClick,
+  disabled,
+}: {
+  icon: typeof Mic;
+  label: string;
+  detail: string;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="flex w-full items-center gap-3 rounded-xl p-2.5 text-left hover:bg-elev-2 disabled:opacity-50"
+    >
+      <Icon className="size-5 shrink-0 text-accent" aria-hidden />
+      <span>
+        <span className="block font-extrabold">{label}</span>
+        <span className="block text-sm text-dim">{detail}</span>
+      </span>
     </button>
   );
 }

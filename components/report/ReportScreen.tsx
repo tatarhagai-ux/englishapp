@@ -12,13 +12,10 @@ import {
   LifeBuoy,
   Loader2,
   MessageCircle,
-  RotateCcw,
   Sparkles,
   Star,
   Volume2,
-  Trophy,
 } from "lucide-react";
-import clsx from "clsx";
 import { scenarioById } from "@/content/scenarios";
 import { useHydrated, useLearner, learner } from "@/lib/client/learner";
 import { usePrefs } from "@/lib/client/prefs";
@@ -30,7 +27,7 @@ import { planPosition } from "@/lib/learner/plan";
 import { memoryForTutor, MEMORY_MAX, phraseUsedIn, recommendScenario } from "@/lib/learner/model";
 import { stepLinks } from "@/lib/learner/steps";
 import { totalScore } from "@/lib/prompts/analyzer";
-import { LessonSummary } from "./LessonSummary";
+import { LessonSummary, ScoreParts } from "./LessonSummary";
 import { CorrectionCard } from "./CorrectionCard";
 import { InterviewCard } from "./InterviewCard";
 import { demoAnalysis } from "@/lib/client/demo";
@@ -176,13 +173,13 @@ export function ReportScreen({ sessionId }: { sessionId: string }) {
 
   return (
     <Shell>
-      <header>
-        <p className="text-xs font-extrabold uppercase tracking-wider text-faint">Session report</p>
+      <header className="space-y-1">
+        <p className="text-xs font-extrabold text-faint">Your summary</p>
         <h1 className="text-2xl font-black leading-tight">{scenario.title}</h1>
       </header>
 
       {session.demo && (
-        <p role="note" className="rounded-xl border-2 border-xp/50 bg-xp/10 p-3 text-sm font-bold">
+        <p role="note" className="rounded-xl border border-xp/50 bg-xp/10 p-3 text-sm font-bold">
           Sample report from the demo. Once the AI key is connected, every fix and score here comes from what you
           actually said. Demo conversations don&apos;t count toward your progress.
         </p>
@@ -225,68 +222,18 @@ export function ReportScreen({ sessionId }: { sessionId: string }) {
             summaryWorking={summary === "working"}
           />
 
-          <section
-            className={clsx("rounded-3xl p-5", report.task.completed ? "bg-go text-go-ink" : "bg-warn/15 text-text")}
-            style={report.task.completed ? { boxShadow: "0 6px 0 var(--go-deep)" } : undefined}
-          >
-            <p className="flex items-center gap-2 text-lg font-black">
-              {report.task.completed ? (
-                <Trophy className="size-6" aria-hidden />
-              ) : (
-                <Circle className="size-5" aria-hidden />
-              )}
-              {report.task.completed ? "Mission complete!" : "Mission not finished yet"}
-            </p>
-            <ul className="mt-3 space-y-1 text-sm font-bold">
-              {scenario.successCriteria.map((c) => (
-                <li key={c} className="flex gap-2">
-                  {isMet(c) ? (
-                    <Check className="size-4 shrink-0" strokeWidth={3} aria-label="Met" />
-                  ) : (
-                    <Circle className="size-4 shrink-0 opacity-60" aria-label="Not yet" />
-                  )}
-                  {c}
-                </li>
-              ))}
-            </ul>
-            {report.task.feedback_en && <p className="mt-3 text-sm font-bold">{report.task.feedback_en}</p>}
-          </section>
-
-          <div className="flex items-center justify-between gap-3">
-            {report.praise_en && (
-              <p className="tile flex-1 p-3 text-sm">
-                <span className="font-extrabold text-good">Nice: </span>
-                {report.praise_en}
-              </p>
-            )}
-            {!session.demo && (
-              <span
-                className="shrink-0 rounded-2xl bg-xp px-4 py-3 text-lg font-black text-[#3a2a00]"
-                aria-label={`${session.xp} XP earned`}
-              >
-                +{session.xp} XP
-              </span>
-            )}
-          </div>
-
-          {report.best_sentence && <BestSentence text={report.best_sentence} voiceId={prefs.tutorVoiceId} />}
-
-          {!session.demo && (report.memory?.length ?? 0) > 0 && (
-            <p className="flex gap-2 rounded-xl bg-elev-2 p-3 text-sm">
-              <Brain className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
-              <span>
-                <span className="font-extrabold">Your tutor will remember: </span>
-                {report.memory?.join(" ")}{" "}
-                <Link href="/settings#memory" className="font-bold text-accent">
-                  Manage
-                </Link>
-              </span>
+          {report.praise_en && (
+            <p className="flex gap-2">
+              <Check className="mt-1 size-4 shrink-0 text-good" strokeWidth={3} aria-hidden />
+              <span>{report.praise_en}</span>
             </p>
           )}
 
+          {report.best_sentence && <BestSentence text={report.best_sentence} voiceId={prefs.tutorVoiceId} />}
+
           <section aria-labelledby="fixes-title" className="space-y-3">
             <h2 id="fixes-title" className="font-black">
-              {report.corrections.length ? "Your top fixes" : "No important mistakes this time"}
+              {report.corrections.length ? "Sentences to fix" : "No important mistakes this time"}
             </h2>
             {report.corrections.length > 0 && (
               <p className="-mt-1.5 text-sm text-dim">
@@ -309,54 +256,137 @@ export function ReportScreen({ sessionId }: { sessionId: string }) {
           {report.interview && (
             <InterviewCard interview={report.interview} voiceId={prefs.tutorVoiceId} hebrewHelp={prefs.hebrewHelp} />
           )}
-
-          {report.level && report.level.confidence !== "low" && (
-            <section className="tile flex items-center gap-4 p-4" aria-label="Speaking level in this conversation">
-              <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-accent text-xl font-black text-white">
-                {report.level.cefr}
-              </span>
-              <div>
-                <p className="font-extrabold">Speaking level in this conversation</p>
-                {report.level.note_en && <p className="text-sm text-dim">{report.level.note_en}</p>}
-              </div>
-            </section>
-          )}
-
-          {report.phrases.length > 0 && (
-            <section aria-labelledby="phrases-title" className="space-y-2.5">
-              <h2 id="phrases-title" className="flex items-center gap-2 font-black">
-                <Sparkles className="size-5 text-xp" aria-hidden /> Saved to your phrase bank
-              </h2>
-              <ul className="space-y-2">
-                {report.phrases.map((p) => (
-                  <PhraseRow
-                    key={p.text}
-                    text={p.text}
-                    meaning={p.meaning_en}
-                    hebrew={p.meaning_he}
-                    showHe={prefs.hebrewHelp}
-                  />
-                ))}
-              </ul>
-              <p className="text-xs font-bold text-faint">
-                They&apos;ll come back in your warm-up when it&apos;s time to review them.
-              </p>
-            </section>
-          )}
         </>
       )}
 
-      <dl className="tile grid grid-cols-4 divide-x-2 divide-line py-3 text-center" aria-label="Session stats">
-        <Stat
-          icon={Clock}
-          label={session.mode === "voice" ? "min speaking" : "min"}
-          value={(voiceSeconds / 60).toFixed(1)}
-        />
-        <Stat icon={Gauge} label="wpm" value={wpm ?? "—"} />
-        <Stat icon={MessageCircle} label="your turns" value={learnerTurns.length} />
-        <Stat icon={LifeBuoy} label="“I'm stuck”" value={session.stuckCount} />
-      </dl>
+      {report && (
+        <details className="tile group p-4">
+          <summary className="cursor-pointer font-extrabold">Score, mission, saved phrases and more</summary>
+          <div className="mt-4 space-y-6">
+            {report.score && <ScoreParts score={report.score} />}
 
+            <div>
+              <p className="font-extrabold">
+                {report.task.completed ? "Mission complete" : "Mission not finished yet"}
+              </p>
+              <ul className="mt-2 space-y-1 text-sm">
+                {scenario.successCriteria.map((c) => (
+                  <li key={c} className="flex gap-2">
+                    {isMet(c) ? (
+                      <Check className="mt-0.5 size-4 shrink-0 text-good" strokeWidth={3} aria-label="Met" />
+                    ) : (
+                      <Circle className="mt-0.5 size-4 shrink-0 text-faint" aria-label="Not yet" />
+                    )}
+                    {c}
+                  </li>
+                ))}
+              </ul>
+              {report.task.feedback_en && <p className="mt-2 text-sm text-dim">{report.task.feedback_en}</p>}
+            </div>
+
+            {report.other_errors.some((e) => e.original && e.better) && (
+              <div>
+                <p className="font-extrabold">Smaller slips</p>
+                <ul className="mt-2 space-y-2 text-sm">
+                  {report.other_errors
+                    .filter((e) => e.original && e.better)
+                    .map((e, i) => (
+                      <li key={i}>
+                        <span className="block text-dim">{e.original}</span>
+                        <span className="block text-good">{e.better}</span>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            )}
+            {report.phrases.length > 0 && (
+              <section aria-labelledby="phrases-title" className="space-y-2.5">
+                <h2 id="phrases-title" className="flex items-center gap-2 font-black">
+                  <Sparkles className="size-5 text-xp" aria-hidden /> Saved to your phrase bank
+                </h2>
+                <ul className="space-y-2">
+                  {report.phrases.map((p) => (
+                    <PhraseRow
+                      key={p.text}
+                      text={p.text}
+                      meaning={p.meaning_en}
+                      hebrew={p.meaning_he}
+                      showHe={prefs.hebrewHelp}
+                    />
+                  ))}
+                </ul>
+                <p className="text-xs font-bold text-faint">
+                  They&apos;ll come back in your warm-up when it&apos;s time to review them.
+                </p>
+              </section>
+            )}
+            {report.level && report.level.confidence !== "low" && (
+              <section className="tile flex items-center gap-4 p-4" aria-label="Speaking level in this conversation">
+                <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-accent text-xl font-black text-white">
+                  {report.level.cefr}
+                </span>
+                <div>
+                  <p className="font-extrabold">Speaking level in this conversation</p>
+                  {report.level.note_en && <p className="text-sm text-dim">{report.level.note_en}</p>}
+                </div>
+              </section>
+            )}
+
+            {week && (
+              <section aria-labelledby="words-title" className="tile space-y-2 p-4">
+                <h2 id="words-title" className="font-black">
+                  Words of the week
+                </h2>
+                {wordsUsed.length ? (
+                  <p className="text-sm text-dim">
+                    You used{" "}
+                    {wordsUsed.map((w, i) => (
+                      <span key={w.text}>
+                        {i ? ", " : ""}
+                        <span className="font-extrabold text-good">{w.text}</span>
+                      </span>
+                    ))}
+                    . Two good uses make a word yours.
+                  </p>
+                ) : (
+                  <p className="text-sm text-dim">
+                    None this time. Next conversation, try one of:{" "}
+                    {week.words
+                      .slice(0, 3)
+                      .map((w) => w.text)
+                      .join(", ")}
+                    .
+                  </p>
+                )}
+              </section>
+            )}
+
+            {!session.demo && (report.memory?.length ?? 0) > 0 && (
+              <p className="flex gap-2 rounded-xl bg-elev-2 p-3 text-sm">
+                <Brain className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
+                <span>
+                  <span className="font-extrabold">Your tutor will remember: </span>
+                  {report.memory?.join(" ")}{" "}
+                  <Link href="/settings#memory" className="font-bold text-accent">
+                    Manage
+                  </Link>
+                </span>
+              </p>
+            )}
+
+            <dl className="tile grid grid-cols-4 divide-x divide-line py-3 text-center" aria-label="Session stats">
+              <Stat
+                icon={Clock}
+                label={session.mode === "voice" ? "min speaking" : "min"}
+                value={(voiceSeconds / 60).toFixed(1)}
+              />
+              <Stat icon={Gauge} label="wpm" value={wpm ?? "—"} />
+              <Stat icon={MessageCircle} label="your turns" value={learnerTurns.length} />
+              <Stat icon={LifeBuoy} label="“I'm stuck”" value={session.stuckCount} />
+            </dl>
+          </div>
+        </details>
+      )}
       <details className="tile p-4">
         <summary className="cursor-pointer font-extrabold">Full transcript</summary>
         <ol className="mt-3 space-y-2 text-sm">
@@ -374,37 +404,9 @@ export function ReportScreen({ sessionId }: { sessionId: string }) {
         </ol>
       </details>
 
-      {week && (
-        <section aria-labelledby="words-title" className="tile space-y-2 p-4">
-          <h2 id="words-title" className="font-black">
-            Words of the week
-          </h2>
-          {wordsUsed.length ? (
-            <p className="text-sm text-dim">
-              You used{" "}
-              {wordsUsed.map((w, i) => (
-                <span key={w.text}>
-                  {i ? ", " : ""}
-                  <span className="font-extrabold text-good">{w.text}</span>
-                </span>
-              ))}
-              . Two good uses make a word yours.
-            </p>
-          ) : (
-            <p className="text-sm text-dim">
-              None this time. Next conversation, try one of:{" "}
-              {week.words
-                .slice(0, 3)
-                .map((w) => w.text)
-                .join(", ")}
-              .
-            </p>
-          )}
-        </section>
-      )}
-
       {report && !session.demo && (
         <KeepGoing
+          short
           avoid={[scenario.id]}
           next={
             planNext || next.id !== scenario.id
@@ -419,17 +421,18 @@ export function ReportScreen({ sessionId }: { sessionId: string }) {
         />
       )}
 
-      <Link href="/reports" className="tap block text-center text-sm font-extrabold text-accent">
-        All your lessons and summaries
-      </Link>
-
-      <div className="grid grid-cols-2 gap-3 pb-6">
-        <Link href={`/session/${scenario.id}`} className="btn-3d btn-ghost flex items-center justify-center gap-2 py-3">
-          <RotateCcw className="size-4" aria-hidden /> Again
+      <div className="space-y-2 pb-6">
+        <Link href="/" className="btn-3d btn-go flex items-center justify-center py-3.5">
+          Done
         </Link>
-        <Link href="/" className="btn-3d btn-go flex items-center justify-center py-3 uppercase">
-          Continue
-        </Link>
+        <div className="flex justify-center gap-6 text-sm font-extrabold text-accent">
+          <Link href={`/session/${scenario.id}`} className="tap py-2">
+            Talk about this again
+          </Link>
+          <Link href="/reports" className="tap py-2">
+            All your lessons
+          </Link>
+        </div>
       </div>
     </Shell>
   );
@@ -492,7 +495,7 @@ function BestSentence({ text, voiceId }: { text: string; voiceId: string }) {
     <section aria-labelledby="best-title" className="tile flex items-center gap-3 border-go/50 p-4">
       <Star className="size-6 shrink-0 fill-current text-xp" aria-hidden />
       <div className="min-w-0 flex-1">
-        <h2 id="best-title" className="text-xs font-extrabold uppercase tracking-wider text-faint">
+        <h2 id="best-title" className="text-xs font-extrabold text-faint">
           Your best sentence
         </h2>
         <p className="font-bold">“{text}”</p>

@@ -48,7 +48,7 @@ export function ReminderSettings() {
             setTime(e.target.value);
             setDone(false);
           }}
-          className="rounded-xl border-2 border-line bg-elev-2 px-3 py-2 font-bold outline-none focus:border-accent"
+          className="rounded-xl border border-line bg-elev-2 px-3 py-2 font-bold outline-none focus:border-accent"
         />
       </label>
       <div className="grid grid-cols-2 gap-3">

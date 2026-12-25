@@ -11,7 +11,7 @@ import clsx from "clsx";
 export function MissionBar({ task, phrases }: { task: string; phrases: string[] }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="mx-4 mt-2 rounded-xl border-2 border-line bg-elev">
+    <div className="mx-4 mt-2 rounded-xl border border-line bg-elev">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}

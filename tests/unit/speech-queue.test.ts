@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 const spoken: { text: string; rate: number }[] = [];
 vi.mock("@/lib/client/browser-speech", () => ({
   browserSpeechActive: () => true,
+  deviceVoiceActive: () => true,
+  markCloudVoiceMissing: () => {},
   markAzureMissing: () => {},
   primeBrowserSpeech: () => {},
   stopSpeaking: () => {},

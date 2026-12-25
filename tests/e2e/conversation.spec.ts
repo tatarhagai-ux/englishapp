@@ -1,9 +1,9 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
-/** End before the time is up: the X asks first, so a stray tap doesn't end the talk. */
+/** Finish asks first, so a stray tap doesn't end the talk. */
 async function endEarly(page: Page) {
-  await page.getByRole("button", { name: "End conversation" }).click();
-  await page.getByRole("button", { name: "End and see report" }).click();
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await page.getByRole("button", { name: "Finish and see summary" }).click();
 }
 
 /** 0.1 s of silent 8 kHz mono WAV, so the audio queue really plays and finishes. */
@@ -141,13 +141,14 @@ test("a quiet-mode conversation produces a report and updates progress", async (
   await expect.poll(() => chatBodies.length).toBe(2);
   expect(chatBodies[1].history.at(-1)).toMatchObject({ input: "stuck" });
 
-  // A stray tap on the X asks first; "Keep talking" goes back to the conversation.
-  await page.getByRole("button", { name: "End conversation" }).click();
+  // Finish asks first; "Keep talking" goes back to the conversation.
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
   await page.getByRole("button", { name: "Keep talking" }).click();
-  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await endEarly(page);
   await expect(page).toHaveURL(/\/report\//);
-  await expect(page.getByText("Mission complete!")).toBeVisible();
+  await page.getByText("Score, mission, saved phrases and more").click();
+  await expect(page.getByText("Mission complete", { exact: true })).toBeVisible();
   await expect(page.getByText("I've been studying for AZ-900 for two weeks")).toBeVisible();
   // This report came without the wrap-up: one tap makes it.
   const summary = page.getByRole("region", { name: "Lesson summary" });
@@ -166,20 +167,15 @@ test("a quiet-mode conversation produces a report and updates progress", async (
     "Next week I'm planning to take the practice test.",
   );
   await expect(page.getByRole("link", { name: /Up next/ })).toBeVisible();
-  // Wanting more: something different (another kind of conversation) and short skill rounds.
-  const more = page.getByRole("region", { name: "Want more?" });
+  // Next to it, one alternative and nothing more.
+  const more = page.getByRole("region", { name: "Next conversation" });
+  await expect(more.getByRole("link")).toHaveCount(2);
   await expect(more.getByRole("link", { name: /Something different/ })).toBeVisible();
-  await expect(more.getByRole("link", { name: /Listening round/ })).toHaveAttribute("href", "/listen");
-  await expect(more.getByRole("link", { name: /Say it in English: For and since/ })).toHaveAttribute(
-    "href",
-    "/say/for-and-since",
-  );
-  await expect(page.getByLabel(/XP earned/)).toContainText("+");
   await expect(page.getByRole("list", { name: "Session stats" }).or(page.getByLabel("Session stats"))).toContainText(
     "“I'm stuck”",
   );
 
-  await page.getByRole("link", { name: "Continue" }).click();
+  await page.getByRole("link", { name: "Done", exact: true }).click();
   await expect(page).toHaveURL("/");
   await expect(page.getByRole("link", { name: /Last report/ })).toBeVisible();
   // Every lesson stays in one place to go over again.
@@ -193,6 +189,7 @@ test("a quiet-mode conversation produces a report and updates progress", async (
   await page.goto("/progress");
   await expect(page.getByRole("heading", { name: "Recent conversations" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Your week/ })).toBeVisible();
+  await page.getByText("Levels, checks and all the numbers").click();
   await expect(page.getByText("Phrases saved").locator("..")).toContainText("1");
   const week = page.getByRole("region", { name: "This week" });
   await expect(week).toContainText("Days practiced");
@@ -231,6 +228,7 @@ test("the plan: day 1 from its link, the week's words reach the tutor, the repor
 
   await endEarly(page);
   await expect(page).toHaveURL(/\/report\//);
+  await page.getByText("Score, mission, saved phrases and more").click();
   await expect(page.getByRole("heading", { name: "Words of the week" })).toBeVisible();
   await expect(page.getByText("routine", { exact: true })).toBeVisible();
   const upNext = page.getByRole("link", { name: /Up next · Week 1, day 2/ });
@@ -254,7 +252,7 @@ test("ending before saying anything discards the session", async ({ page }) => {
   await page.getByRole("button", { name: /Quiet mode/ }).click();
   await startSkippingWarmup(page);
   await expect(page.getByText("Hey! So, what have you been up to this week?")).toBeVisible();
-  await page.getByRole("button", { name: "End conversation" }).click();
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
   await expect(page).toHaveURL("/");
   await page.goto("/progress");
   await expect(page.getByRole("heading", { name: "Recent conversations" })).toHaveCount(0);
@@ -419,9 +417,16 @@ test("without Azure the tutor speaks with the browser's voice and the conversati
   await expect.poll(() => chatBodies.length).toBe(2);
 });
 
-test("tap to talk: pauses don't send, stop shows the words to fix before sending; hands-free waits for silence", async ({
+test("let me check: pauses don't send, stop shows the words to fix before sending; hands-free waits for silence", async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("sw_prefs_v1"))
+      localStorage.setItem(
+        "sw_prefs_v1",
+        JSON.stringify({ accurateSpeech: false, checkBeforeSend: true, revision: 2 }),
+      );
+  });
   // A fake microphone and browser recognizer the test drives (Azure isn't configured here).
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "mediaDevices", {
@@ -591,9 +596,11 @@ test("interview reports show answer structure, and progress shows readiness", as
   await expect(card.getByText(/מגייסים אותך/)).toBeVisible();
   await card.getByRole("button", { name: "Save the strong start to practice" }).click();
   await expect(card.getByLabel("Saved to your phrase bank")).toBeVisible();
+  await page.getByText("Score, mission, saved phrases and more").click();
   await expect(page.getByText("States a clear result or lesson")).toBeVisible();
 
   await page.goto("/progress");
+  await page.getByText("Levels, checks and all the numbers").click();
   const ready = page.getByRole("region", { name: "Interview readiness" });
   await expect(ready).toContainText("1 of 6 interview scenarios practiced");
   await expect(ready).toContainText("3/5");
@@ -645,6 +652,7 @@ test("today's challenge shows before starting, and the tutor opens with a fresh 
     });
   });
   await page.goto("/session/free-your-week");
+  await page.getByText("A challenge and phrases to try").click();
   const card = page.getByRole("region", { name: /Today's challenge/ });
   await expect(card).toBeVisible();
   const first = await card.getByRole("heading").textContent();
@@ -705,11 +713,11 @@ test("demo mode: a full conversation and sample report with no keys at all", asy
   await endEarly(page);
   await expect(page).toHaveURL(/\/report\//);
   await expect(page.getByRole("note")).toContainText("Sample report from the demo");
-  await expect(page.getByText("I've been living in Shoham for ten years.")).toBeVisible();
-  await expect(page.getByLabel(/XP earned/)).toHaveCount(0);
+  await expect(page.getByText("I've been living in Shoham for ten years.").first()).toBeVisible();
   // The teacher's wrap-up: a score, what to do now (real links only) and homework.
   const summary = page.getByRole("region", { name: "Lesson summary" });
   await expect(summary.getByLabel(/Score \d+ out of 100/)).toBeVisible();
+  await expect(summary.getByText("The one thing to work on")).toBeVisible();
   await expect(summary.getByRole("link", { name: /Say it: / })).toHaveAttribute("href", "/say/for-and-since");
   await expect(summary.getByText("Say three sentences about your week using for or since.")).toBeVisible();
 
@@ -756,16 +764,15 @@ test("the coach: a weekly check-in after 3 days, and the tutor adapts to the ans
   await ask.getByRole("button", { name: "Too hard" }).click();
   await expect(page.getByText("Your tutor will slow down and keep it simpler")).toBeVisible();
 
-  // Asked once a week; after that, a tip from how he practices, and the tutor's new pace.
+  // Asked once a week; the tip and the tutor's new pace are on Progress.
   await page.reload();
   await expect(page.getByRole("region", { name: "How did this week feel?" })).toHaveCount(0);
-  const tip = page.getByRole("region", { name: "Add one more sentence" });
-  await expect(tip).toContainText("Your tutor right now: simpler and a bit slower.");
-
   await page.goto("/progress");
+  await page.getByText("Levels, checks and all the numbers").click();
   await expect(page.getByRole("region", { name: "How your tutor adapts" })).toContainText(
     "Simpler and a bit slower, because you said the week felt hard",
   );
+  await expect(page.getByRole("region", { name: "How your tutor adapts" })).toContainText("Add one more sentence");
 });
 
 test("a conversation cut off midway shows on Home: resume it or get the report", async ({ page }) => {
@@ -881,7 +888,8 @@ test("a report that was never made waits on Home and in the lessons list", async
   const card = page.getByRole("region", { name: "Your report isn't ready yet" });
   await card.getByRole("link", { name: "Make it" }).click();
   await expect(page).toHaveURL(/\/report\/closed1/);
-  await expect(page.getByText("Mission complete!")).toBeVisible();
+  await page.getByText("Score, mission, saved phrases and more").click();
+  await expect(page.getByText("Mission complete", { exact: true })).toBeVisible();
   await page.goto("/");
   await expect(page.getByRole("region", { name: "Your report isn't ready yet" })).toHaveCount(0);
 });
@@ -938,12 +946,13 @@ test("the report retries once on its own when the first try fails", async ({ pag
   await expect(page.getByText("What's the hardest part so far?")).toBeVisible();
   await endEarly(page);
   await expect(page).toHaveURL(/\/report\//);
-  await expect(page.getByText("Mission complete!")).toBeVisible();
+  await page.getByText("Score, mission, saved phrases and more").click();
+  await expect(page.getByText("Mission complete", { exact: true })).toBeVisible();
   expect(calls).toBe(2);
   await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
 });
 
-test("time's up is a suggestion: keep going with no limit, or let the tutor wrap up", async ({ page }) => {
+test("time's up is a question, asked once: keep talking and nothing ends by itself", async ({ page }) => {
   const chatBodies: { wrapUp?: boolean }[] = [];
   await mockApis(page, chatBodies);
   await page.clock.install();
@@ -955,41 +964,58 @@ test("time's up is a suggestion: keep going with no limit, or let the tutor wrap
   await box.press("Enter");
   await expect(page.getByText("What's the hardest part so far?")).toBeVisible();
 
-  // Past the planned 10 minutes: a choice, not an ending.
   await page.clock.runFor(11 * 60 * 1000);
-  const choice = page.getByRole("group", { name: "Time is up" });
-  await expect(choice).toBeVisible();
-  await choice.getByRole("button", { name: "Keep going" }).click();
-  await expect(choice).toHaveCount(0);
-  await expect(page.getByText(/No time limit/)).toBeVisible();
+  const choice = page.getByRole("group", { name: "Planned time is up" });
+  await expect(choice).toContainText("That's your 10 minutes.");
+  // Answering without choosing is fine too: the tutor just goes on.
   await box.fill("Reports, mostly");
   await box.press("Enter");
   await expect.poll(() => chatBodies.length).toBe(2);
   expect(chatBodies[1].wrapUp).toBe(false);
+  await choice.getByRole("button", { name: "Keep talking" }).click();
+  await expect(choice).toHaveCount(0);
+  await page.clock.runFor(20 * 60 * 1000);
+  await expect(choice).toHaveCount(0);
+  await box.fill("One more thing");
+  await box.press("Enter");
+  await expect.poll(() => chatBodies.length).toBe(3);
+  expect(chatBodies[2].wrapUp).toBe(false);
+  await expect(page).toHaveURL(/\/session\//);
 });
 
-test("time's up: +5 minutes, then the next reply after that wraps up", async ({ page }) => {
-  const chatBodies: { wrapUp?: boolean }[] = [];
-  await mockApis(page, chatBodies);
+test("time's up: see the summary in one tap", async ({ page }) => {
+  await mockApis(page, []);
   await page.clock.install();
   await page.goto("/session/free-your-week");
   await page.getByRole("button", { name: /Quiet mode/ }).click();
   await startSkippingWarmup(page);
-  const box = page.getByLabel("Your reply");
+  await page.getByLabel("Your reply").fill("I worked a lot this week");
+  await page.getByLabel("Your reply").press("Enter");
+  await expect(page.getByText("What's the hardest part so far?")).toBeVisible();
   await page.clock.runFor(11 * 60 * 1000);
-  const choice = page.getByRole("group", { name: "Time is up" });
-  await choice.getByRole("button", { name: "+5 minutes" }).click();
-  await expect(choice).toHaveCount(0);
-  await box.fill("One more thing");
+  await page.getByRole("group", { name: "Planned time is up" }).getByRole("button", { name: "See my summary" }).click();
+  await expect(page).toHaveURL(/\/report\//);
+});
+
+test("the level check ends with a choice, not a jump to another screen", async ({ page }) => {
+  const chatBodies: { wrapUp?: boolean }[] = [];
+  await mockApis(page, chatBodies);
+  await page.clock.install();
+  await page.goto("/session/placement");
+  await page.getByRole("button", { name: /Quiet mode/ }).click();
+  await startSkippingWarmup(page);
+  const box = page.getByLabel("Your reply");
+  await expect(box).toBeVisible();
+  await page.clock.runFor(16 * 60 * 1000);
+  await box.fill("I live near Tel Aviv");
   await box.press("Enter");
   await expect.poll(() => chatBodies.length).toBe(1);
-  expect(chatBodies[0].wrapUp).toBe(false);
-  await page.clock.runFor(6 * 60 * 1000);
-  await expect(choice).toBeVisible();
-  await box.fill("Okay, that's all");
-  await box.press("Enter");
-  await expect.poll(() => chatBodies.length).toBe(2);
-  expect(chatBodies[1].wrapUp).toBe(true);
+  expect(chatBodies[0].wrapUp).toBe(true);
+  await page.clock.runFor(5000);
+  await expect(page.getByRole("button", { name: "See my summary" })).toBeVisible();
+  await expect(page).toHaveURL(/\/session\//);
+  await page.getByRole("button", { name: "Keep talking" }).click();
+  await expect(box).toBeVisible();
 });
 
 test("plan days start by learning three of the week's words, then the next three", async ({ page }) => {
@@ -1079,22 +1105,32 @@ test.describe("accurate recognition in a conversation", () => {
     await startSkippingWarmup(page);
     await expect(page.getByText("Hey! So, what have you been up to this week?")).toBeVisible();
 
-    // Tap mode: nothing is sent while he talks and pauses; "done" writes it down for checking.
+    // Tap mode: nothing is sent while he talks and pauses; "done" writes it down and sends it.
     await page.getByRole("button", { name: "Start talking" }).click();
     await page.waitForTimeout(3000);
     expect(posted).toBe(0);
     await page.getByRole("button", { name: "Done talking" }).click();
-    const heard = page.getByRole("textbox", { name: /Heard/ });
-    await expect(heard).toHaveValue(answers[0], { timeout: 10_000 });
-    await page.getByRole("button", { name: "Send", exact: true }).click();
-    await expect.poll(() => chatBodies.length).toBe(1);
+    await expect.poll(() => chatBodies.length, { timeout: 10_000 }).toBe(1);
     expect(chatBodies[0].history.at(-1)).toMatchObject({ role: "learner", text: answers[0], input: "voice" });
+
+    // Something was heard wrong: Edit takes the answer and the reply to it back.
+    await expect(page.getByText("What's the hardest part so far?")).toBeVisible();
+    await page.getByRole("button", { name: /Not what you said/ }).click();
+    const heard = page.getByRole("textbox", { name: /Heard/ });
+    await expect(heard).toHaveValue(answers[0]);
+    await expect(page.getByText("What's the hardest part so far?")).toHaveCount(0);
+    await heard.fill("I've been studying for three weeks");
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+    await expect.poll(() => chatBodies.length).toBe(2);
+    expect(chatBodies[1].history.filter((t) => t.role === "learner").map((t) => t.text)).toEqual([
+      "I've been studying for three weeks",
+    ]);
 
     // Hands-free: the answer goes out by itself once he pauses.
     await expect(page.getByText("What's the hardest part so far?")).toBeVisible();
     await page.getByRole("button", { name: "Tap to talk" }).click();
     await expect(page.getByRole("button", { name: "Hands-free" })).toBeVisible();
-    await expect.poll(() => chatBodies.length, { timeout: 15_000 }).toBe(2);
-    expect(chatBodies[1].history.at(-1)).toMatchObject({ role: "learner", text: answers[1], input: "voice" });
+    await expect.poll(() => chatBodies.length, { timeout: 15_000 }).toBe(3);
+    expect(chatBodies[2].history.at(-1)).toMatchObject({ role: "learner", text: answers[1], input: "voice" });
   });
 });

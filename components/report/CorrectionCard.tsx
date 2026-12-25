@@ -137,11 +137,11 @@ export function CorrectionCard({ correction: c, sessionId, fixed, hebrewHelp, vo
       {attempt.status === "done" && attempt.result && (
         <div className="rounded-xl bg-elev-2 p-3" aria-live="polite">
           <p className={clsx("font-extrabold", attempt.ok ? "text-good" : "text-warn")}>
-            {attempt.ok ? "Nailed it. +15 XP" : "Close. Try once more, matching the green sentence."}
+            {attempt.ok ? "That's it." : "Close. Try once more, matching the green sentence."}
           </p>
           <p className="mt-1 text-sm text-dim">You said: “{attempt.result.text || "…"}”</p>
           {!attempt.result.scored && (
-            <p className="mt-1 text-xs text-faint">Word check only. Sound scores come once Azure is connected.</p>
+            <p className="mt-1 text-xs text-faint">Word check only. It checks the words, not the sounds.</p>
           )}
           <div
             className={clsx(

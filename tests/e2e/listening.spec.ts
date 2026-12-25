@@ -46,10 +46,10 @@ test("dictation round: type what you hear, see the diff, finish with a score", a
     const sentence = spoken[spoken.length - 1];
     await page.getByLabel("Type exactly what you heard").fill(i === 0 ? "something else entirely" : sentence);
     await page.getByRole("button", { name: "Check" }).click();
-    await expect(page.getByText(i === 0 ? "Not quite" : "Got it!")).toBeVisible();
+    await expect(page.getByText(i === 0 ? "Not quite" : "Got it.")).toBeVisible();
     await page.getByRole("button", { name: i === 7 ? "Finish" : "Next" }).click();
   }
-  await expect(page.getByText("7 of 8 correct · +35 XP")).toBeVisible();
+  await expect(page.getByText("7 of 8 correct")).toBeVisible();
   // Speed adapts during the round: a miss (0.85×), then 3 right (0.90×), then 3 more (0.95×).
   await expect(page.getByText("Faster! You went from 0.90× to 0.95×.")).toBeVisible();
 });

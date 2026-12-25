@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("app shell", () => {
-  test("home shows today's plan day, the week's words, the boss mistake and the setup prompt", async ({ page }) => {
+  test("home shows today's plan day, the week's words and the setup prompt", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Hagai");
     await expect(page.getByText("Week 1 of 12 · You and your days")).toBeVisible();
@@ -10,16 +10,12 @@ test.describe("app shell", () => {
     await expect(page.getByText(/This week's focus/)).toBeVisible();
     await expect(page.getByRole("list", { name: "This week" }).getByRole("listitem")).toHaveCount(5);
     // Words of the week: tap one for its meaning in English and Hebrew.
+    await page.getByRole("button", { name: /Words of the week/ }).click();
     await page.getByRole("button", { name: "routine" }).click();
     await expect(page.getByText("שגרה")).toBeVisible();
     await expect(page.getByText("0 of 8 yours")).toBeVisible();
     await page.getByRole("button", { name: "How the plan works" }).click();
     await expect(page.getByText(/Missed a day\? It waits for you/)).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Boss mistake: Present perfect for “how long”" })).toBeVisible();
-    await expect(page.getByText("From your English test")).toBeVisible();
-    const quests = page.getByRole("region", { name: "Today's quests" });
-    await expect(quests).toContainText("0/3");
-    await expect(quests.getByRole("link", { name: /One listening story or round/ })).toHaveAttribute("href", "/listen");
     await expect(page.getByText("Finish setup to start talking")).toBeVisible();
     await expect(page.getByRole("link", { name: "Finish setup", exact: true })).toHaveAttribute("href", "/setup");
     await expect(page.getByLabel("0 day streak")).toBeVisible();
@@ -27,7 +23,11 @@ test.describe("app shell", () => {
 
   test("progress lists every focus mistake and locked achievements", async ({ page }) => {
     await page.goto("/progress");
-    await expect(page.getByRole("heading", { name: "Level 1" })).toBeVisible();
+    const goals = page.getByRole("region", { name: "Today's goals" });
+    await expect(goals).toContainText("0/3");
+    await expect(goals.getByRole("link", { name: /One listening story or round/ })).toHaveAttribute("href", "/listen");
+    await page.getByRole("button", { name: "Show all 8 mistakes" }).click();
+    await page.getByText("Levels, checks and all the numbers").click();
     const areas = page.getByRole("region", { name: "Practice areas" });
     await expect(areas.getByRole("link", { name: /Stories 0\/19/ })).toHaveAttribute("href", "/listen#stories");
     await expect(page.getByText("new", { exact: true })).toHaveCount(8);
@@ -130,7 +130,7 @@ test.describe("voice picker", () => {
     await expect(page.getByRole("button", { name: "Play Ava" })).toHaveCount(0);
   });
 
-  test("choosing a voice persists across reloads and shows on home", async ({ page }) => {
+  test("choosing a voice persists across reloads", async ({ page }) => {
     await page.goto("/settings/voice");
     const ryan = page.getByRole("listitem").filter({ hasText: "Ryan" });
     await ryan.getByRole("button", { name: "Choose" }).click();
@@ -139,9 +139,8 @@ test.describe("voice picker", () => {
     await expect(
       page.getByRole("listitem").filter({ hasText: "Ryan" }).getByRole("button", { name: "Your tutor" }),
     ).toBeVisible();
-    await page.goto("/");
-    await expect(page.getByText("Ryan", { exact: true })).toBeVisible();
-    await expect(page.getByText("Your tutor", { exact: true })).toBeVisible();
+    await page.goto("/session/free-your-week");
+    await expect(page.getByText("With Ryan, your tutor")).toBeVisible();
   });
 
   test("without Azure, samples play with the browser's own voice", async ({ page }) => {
@@ -235,6 +234,7 @@ test("phrase bank imports a list with meanings and Hebrew", async ({ page }) => 
     });
   });
   await page.goto("/progress");
+  await page.getByText("Levels, checks and all the numbers").click();
   await page.getByRole("link", { name: /Phrases saved/ }).click();
   await expect(page.getByRole("heading", { name: "Phrase bank" })).toBeVisible();
   await page.getByRole("button", { name: "Import a list" }).click();
@@ -378,14 +378,11 @@ test("pronunciation: record yourself, then play it next to the tutor", async ({ 
   await expect(first.getByRole("button", { name: "Record again" })).toBeVisible();
 });
 
-test("android: a one-time Home card opens the steps for natural voices", async ({ page, isMobile }) => {
+test("android: the voice page has the steps for natural phone voices", async ({ page, isMobile }) => {
   test.skip(!isMobile, "The tip is for Android phones (the mobile project uses a Pixel).");
-  await page.goto("/");
-  await page.getByRole("link", { name: /Make the voices sound natural/ }).click();
-  await expect(page).toHaveURL(/\/settings\/voice#voice-tip/);
+  await page.goto("/settings/voice");
+  await page.getByRole("button", { name: /Voices sound robotic/ }).click();
   await expect(page.getByText("Speech Recognition and Synthesis from Google")).toBeVisible();
-  await page.goto("/");
-  await expect(page.getByRole("link", { name: /Make the voices sound natural/ })).toHaveCount(0);
 });
 
 test("mistake mini-lesson: the rule, wrong and right, and a drill that doesn't move reviews", async ({ page }) => {
