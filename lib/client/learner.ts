@@ -391,8 +391,15 @@ export const learner = {
     set(next);
   },
 
+  /** Keep his settings with the rest, so sync carries them to his other devices. */
+  saveSettings(values: Record<string, unknown>) {
+    set({ ...get(), settings: { at: new Date().toISOString(), values } });
+  },
+
   reset() {
     const now = new Date();
-    set({ ...initialState(now), resetAt: now.toISOString() });
+    const { settings } = get();
+    // Settings aren't progress: "Delete all" leaves them.
+    set({ ...initialState(now), resetAt: now.toISOString(), ...(settings ? { settings } : {}) });
   },
 };

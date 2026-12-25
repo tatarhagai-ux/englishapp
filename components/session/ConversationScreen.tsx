@@ -158,6 +158,9 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   /** A recorded answer is being written down, so there's nothing to tap for a moment. */
+  /** Hands-free must not send anything while a sheet covers the conversation. */
+  const sheetRef = useRef(false);
+  sheetRef.current = confirmEnd || helpOpen;
   const [checking, setChecking] = useState(false);
   /** The level check and the one-minute talk close by themselves; then he chooses what's next. */
   const [wrapped, setWrapped] = useState(false);
@@ -325,6 +328,31 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
     return { text, seconds };
   }, []);
 
+  /** His answer is recorded but wasn't written down: keep it and let him try again. */
+  const offerAgain = useCallback(
+    (again: () => Promise<{ text: string; seconds: number }>, stuck: boolean) => {
+      const retry = async () => {
+        setError(null);
+        setChecking(true);
+        try {
+          const heard = await again();
+          setChecking(false);
+          if (!heard.text) setError({ message: SPEECH_ERROR_TEXT.no_speech });
+          else if (readPrefs().checkBeforeSend && !handsFreeRef.current) setReview({ ...heard, stuck });
+          else await submitLearner(heard.text, heard.seconds, stuck ? "stuck" : "voice");
+        } catch {
+          setChecking(false);
+          offerAgain(again, stuck);
+        }
+      };
+      setError({
+        message: "Your answer is recorded, but writing it down didn't work.",
+        retry: () => void retry(),
+      });
+    },
+    [submitLearner],
+  );
+
   const startListening = useCallback(
     async (language: "en-US" | "he-IL" = "en-US", keep?: { text: string; seconds: number }) => {
       if (endedRef.current || pausedRef.current || modeRef.current !== "voice") return;
@@ -383,9 +411,10 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
             setPartial(pttBuffer.current.text);
             armSilence();
           },
-          onError: (err) => {
+          onError: (err, again) => {
             setOrb("idle");
-            setError({ message: SPEECH_ERROR_TEXT[err.kind] });
+            if (again) offerAgain(again, stuck);
+            else setError({ message: SPEECH_ERROR_TEXT[err.kind] });
           },
           onChecking: (busy) => {
             if (listenerRef.current !== listener) return;
@@ -418,10 +447,12 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
         setError({ message: SPEECH_ERROR_TEXT[kind] });
       }
     },
-    [stopListening, submitLearner, clearSilence, takeHeard, addCost],
+    [stopListening, submitLearner, clearSilence, takeHeard, addCost, offerAgain],
   );
 
   const afterTutorSpoke = useCallback(() => {
+    // A sheet is open (Finish, Help): the microphone waits until he closes it.
+    if (sheetRef.current && !endedRef.current) return setOrb("idle");
     if (endedRef.current || pausedRef.current || holdRef.current) return;
     // He's already answering (he cut the tutor off): leave the microphone alone.
     if (listenerRef.current) return;
@@ -942,8 +973,19 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
   }
   const lastIsVoice = [...turns].reverse().find((t) => t.role === "learner")?.input !== "text";
   const canEdit = hasSpoken && mode === "voice" && lastIsVoice && !review && !demo && !wrapped && orb !== "listening";
-  const fromHelp = (action: () => void) => () => {
+  function openSheet(show: (open: boolean) => void) {
+    sheetRef.current = true;
+    show(true);
+    if (mode === "voice" && handsFree && orb === "listening") void stopListening().then(() => setOrb("idle"));
+  }
+  function closeSheet() {
+    sheetRef.current = false;
+    setConfirmEnd(false);
     setHelpOpen(false);
+    if (mode === "voice" && handsFree && orb === "idle" && !wrapped && !demoDone) void startListening();
+  }
+  const fromHelp = (action: () => void) => () => {
+    closeSheet();
     action();
   };
 
@@ -974,7 +1016,7 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
         )}
         <button
           type="button"
-          onClick={() => (hasSpoken ? setConfirmEnd(true) : void finish())}
+          onClick={() => (hasSpoken ? openSheet(setConfirmEnd) : void finish())}
           className="btn-3d btn-ghost px-3 py-2 text-sm"
         >
           Finish
@@ -988,12 +1030,12 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
         <Sheet
           title="Finish this conversation?"
           detail={`You've talked for ${minutes}:${seconds}. Your summary covers everything so far.`}
-          onClose={() => setConfirmEnd(false)}
+          onClose={closeSheet}
         >
           <button type="button" onClick={() => void finish()} className="btn-3d btn-go w-full py-3.5">
             Finish and see summary
           </button>
-          <button type="button" onClick={() => setConfirmEnd(false)} className="btn-3d btn-ghost w-full py-3.5">
+          <button type="button" onClick={closeSheet} className="btn-3d btn-ghost w-full py-3.5">
             Keep talking
           </button>
           {!demo && (
@@ -1009,7 +1051,7 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
       )}
 
       {helpOpen && (
-        <Sheet title="Help" onClose={() => setHelpOpen(false)}>
+        <Sheet title="Help" onClose={closeSheet}>
           <HelpRow
             icon={Snail}
             label="Say it slower"
@@ -1141,7 +1183,7 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
             onClick={() => void replay(rateRef.current)}
             disabled={busy || !lastTutor}
           />
-          <Chip icon={Ellipsis} label="More help" onClick={() => setHelpOpen(true)} disabled={busy} />
+          <Chip icon={Ellipsis} label="More help" onClick={() => openSheet(setHelpOpen)} disabled={busy} />
         </div>
       )}
 

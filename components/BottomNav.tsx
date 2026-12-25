@@ -35,12 +35,12 @@ export function BottomNav() {
         {ITEMS.map(({ href, label, icon: Icon, also }) => {
           const active = isActive(pathname, href, also);
           return (
-            <li key={href} className="lg:w-full">
+            <li key={href} className="min-w-0 flex-1 lg:w-full lg:flex-none">
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={clsx(
-                  "flex min-w-16 flex-col items-center gap-1 px-3 py-2.5 text-[11px] font-extrabold transition-colors lg:flex-row lg:gap-3 lg:rounded-2xl lg:px-3 lg:py-2 lg:text-sm",
+                  "flex flex-col items-center gap-1 px-1 py-2.5 text-[11px] font-extrabold transition-colors lg:flex-row lg:gap-3 lg:rounded-2xl lg:px-3 lg:py-2 lg:text-sm",
                   active ? "text-text" : "text-faint hover:text-dim",
                 )}
               >

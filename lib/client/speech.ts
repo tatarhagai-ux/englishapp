@@ -4,6 +4,7 @@ import type * as SpeechSdk from "microsoft-cognitiveservices-speech-sdk";
 import { fetchSpeech, TtsRequestError } from "./tts";
 import { chooseAlternative } from "@/lib/text/compare";
 import { readPrefs } from "./prefs";
+import { dropFillers } from "@/lib/text/fillers";
 import { canRecordAudio, recordUtterance, serverSttReady, SttError, transcribeRecording } from "./server-stt";
 import { diffWords } from "@/lib/text/diff";
 import {
@@ -84,7 +85,8 @@ export interface ListenHandlers {
   onPartial: (text: string) => void;
   /** A finished utterance. In hands-free mode this ends the learner's turn. */
   onFinal: (text: string, seconds: number) => void;
-  onError: (err: SpeechSetupError) => void;
+  /** again: the answer was recorded but not written down; calling it tries once more. */
+  onError: (err: SpeechSetupError, again?: () => Promise<{ text: string; seconds: number }>) => void;
   /**
    * Browser recognition only: it gave up after several silent rounds. Every reopening of
    * the microphone beeps on Android and flashes the status-bar icon, so it stops instead.
@@ -205,13 +207,18 @@ export class Listener {
         return;
       }
       if (this.cancelled) return;
-      h.onChecking?.(true);
-      try {
+      const write = async () => {
         const { text, costUsd } = await transcribeRecording(rec, language);
         if (costUsd) h.onCost?.(costUsd);
-        if (!this.cancelled && text) h.onFinal(text, rec.seconds);
+        return { text, seconds: rec.seconds };
+      };
+      h.onChecking?.(true);
+      try {
+        const heard = await write();
+        if (!this.cancelled && heard.text) h.onFinal(heard.text, heard.seconds);
       } catch (err) {
-        if (!this.cancelled) h.onError(fromSttError(err));
+        // The recording is still here: he can have it written down again instead of repeating himself.
+        if (!this.cancelled) h.onError(fromSttError(err), write);
         return;
       } finally {
         h.onChecking?.(false);
@@ -385,8 +392,9 @@ async function recognizeOnceOnServer(
     opts.onChecking?.();
     const { text, costUsd } = await transcribeRecording(rec, language.startsWith("he") ? "he" : "en");
     if (costUsd) opts.onCost?.(costUsd);
-    if (!text) throw new SpeechSetupError("no_speech");
-    return wordResult(text, reference, rec.seconds);
+    const words = dropFillers(text);
+    if (!words) throw new SpeechSetupError("no_speech");
+    return wordResult(words, reference, rec.seconds);
   } catch (err) {
     throw fromSttError(err);
   }

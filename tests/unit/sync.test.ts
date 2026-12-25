@@ -165,3 +165,14 @@ describe("syncOnce", () => {
     expect(remote.pushes).toBe(0);
   });
 });
+
+describe("settings across devices", () => {
+  it("the newest change wins, whichever side it is on, and a device without any takes it", () => {
+    const base = initialState(new Date("2026-12-01T00:00:00Z"));
+    const old = { ...base, settings: { at: "2026-12-01T10:00:00Z", values: { speechRate: 1 } } };
+    const fresh = { ...base, settings: { at: "2026-12-02T10:00:00Z", values: { speechRate: 0.9 } } };
+    expect(mergeStates(old, fresh).settings).toEqual(fresh.settings);
+    expect(mergeStates(fresh, old).settings).toEqual(fresh.settings);
+    expect(mergeStates(base, old).settings).toEqual(old.settings);
+  });
+});

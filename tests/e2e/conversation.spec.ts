@@ -983,6 +983,21 @@ test("time's up is a question, asked once: keep talking and nothing ends by itse
   await expect(page).toHaveURL(/\/session\//);
 });
 
+test("a very long conversation keeps going: the server accepts far more than 80 turns", async ({ request }) => {
+  const history = Array.from({ length: 400 }, (_, i) => ({
+    role: i % 2 ? "learner" : "tutor",
+    text: "word ".repeat(9),
+  }));
+  // No key here, so "not configured" is the furthest a valid request can get; a refused one is 400.
+  const chat = await request.post("/api/chat", { data: { scenarioId: "free-your-week", history } });
+  expect(chat.status()).toBe(503);
+  const report = await request.post("/api/analyze", { data: { scenarioId: "free-your-week", history, only: "core" } });
+  expect(report.status()).toBe(503);
+  const longAnswer = [{ role: "learner", text: "word ".repeat(2000) }];
+  const long = await request.post("/api/chat", { data: { scenarioId: "free-your-week", history: longAnswer } });
+  expect(long.status()).toBe(503);
+});
+
 test("time's up: see the summary in one tap", async ({ page }) => {
   await mockApis(page, []);
   await page.clock.install();
@@ -1132,5 +1147,70 @@ test.describe("accurate recognition in a conversation", () => {
     await expect(page.getByRole("button", { name: "Hands-free" })).toBeVisible();
     await expect.poll(() => chatBodies.length, { timeout: 15_000 }).toBe(3);
     expect(chatBodies[2].history.at(-1)).toMatchObject({ role: "learner", text: answers[1], input: "voice" });
+  });
+
+  /** A fake microphone that "talks" for about a second each time it's opened. */
+  async function talkingMic(page: Page, prefs: object) {
+    await page.addInitScript((p) => localStorage.setItem("sw_prefs_v1", JSON.stringify({ revision: 3, ...p })), prefs);
+    await page.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        const ctx = new AudioContext();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const dest = ctx.createMediaStreamDestination();
+        gain.gain.setValueAtTime(0, ctx.currentTime);
+        gain.gain.setValueAtTime(0.6, ctx.currentTime + 0.7);
+        gain.gain.setValueAtTime(0, ctx.currentTime + 1.8);
+        osc.connect(gain).connect(dest);
+        osc.start();
+        return dest.stream;
+      };
+    });
+  }
+
+  test("an answer that couldn't be written down is kept, and Retry sends it", async ({ page }) => {
+    await talkingMic(page, {});
+    let broken = true;
+    await page.route("**/api/transcribe", (route) => {
+      if (route.request().method() === "GET") return route.fulfill({ json: { available: true } });
+      return broken
+        ? route.fulfill({ status: 502, json: { error: "provider_error" } })
+        : route.fulfill({ json: { text: "I passed the exam", costUsd: 0.0003 } });
+    });
+    const chatBodies: { history: { text: string }[] }[] = [];
+    await mockApis(page, chatBodies);
+    await page.goto("/session/free-your-week");
+    await startSkippingWarmup(page);
+    await page.getByRole("button", { name: "Start talking" }).click();
+    await page.waitForTimeout(2300);
+    await page.getByRole("button", { name: "Done talking" }).click();
+    const alert = page.getByRole("alert").filter({ hasText: "Your answer is recorded" });
+    await expect(alert).toBeVisible();
+    await alert.getByRole("button", { name: "Retry" }).click();
+    await expect(alert).toBeVisible();
+    broken = false;
+    await alert.getByRole("button", { name: "Retry" }).click();
+    await expect.poll(() => chatBodies.length).toBe(1);
+    expect(chatBodies[0].history.at(-1)).toMatchObject({ text: "I passed the exam" });
+    await expect(alert).toHaveCount(0);
+  });
+
+  test("hands-free sends nothing while the Finish sheet is open, and goes on after it", async ({ page }) => {
+    await talkingMic(page, { micMode: "handsfree" });
+    await page.route("**/api/transcribe", (route) =>
+      route.fulfill({
+        json: route.request().method() === "GET" ? { available: true } : { text: "Hello there", costUsd: 0 },
+      }),
+    );
+    const chatBodies: unknown[] = [];
+    await mockApis(page, chatBodies);
+    await page.goto("/session/free-your-week");
+    await startSkippingWarmup(page);
+    await expect.poll(() => chatBodies.length, { timeout: 15_000 }).toBe(1);
+    await page.getByRole("button", { name: "Finish", exact: true }).click();
+    await page.waitForTimeout(6000);
+    expect(chatBodies.length).toBe(1);
+    await page.getByRole("button", { name: "Keep talking" }).click();
+    await expect.poll(() => chatBodies.length, { timeout: 15_000 }).toBe(2);
   });
 });

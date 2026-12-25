@@ -63,6 +63,8 @@ export function mergeStates(a: LearnerState, b: LearnerState): LearnerState {
     sessions,
     spend: mergeRecords(a.spend, b.spend, Math.max),
   };
+  const settings = mergeOptional(a.settings, b.settings, (x, y) => (x.at >= y.at ? x : y));
+  if (settings) out.settings = settings;
   const speechUsage = mergeOptional(a.speechUsage, b.speechUsage, (x, y) =>
     mergeRecords(x, y, (u, v) => ({
       ttsChars: Math.max(u.ttsChars, v.ttsChars),

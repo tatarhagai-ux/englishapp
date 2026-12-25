@@ -7,6 +7,7 @@ import { BookOpen, ChevronRight, Download, RefreshCw, ShieldCheck, Trash2, Uploa
 import { learner } from "@/lib/client/learner";
 import { usePrefs, type Prefs } from "@/lib/client/prefs";
 import { voiceById } from "@/content/voices";
+import { SttCompare } from "./SttCompare";
 import { Segmented } from "./Segmented";
 import { Avatar } from "./Avatar";
 import { SyncSettings } from "./SyncSettings";
@@ -88,7 +89,7 @@ export function SettingsForm({ budgetUsd }: { budgetUsd: number }) {
           label="Understanding your speech"
           hint={
             prefs.accurateSpeech
-              ? "Your answers are recorded and written down by an AI speech model: much better with an accent. Usually well under a cent a conversation, counted in your monthly spend."
+              ? "Your answers are recorded and written down by an AI speech model: much better with an accent. About 2 cents for a 10-minute conversation, counted in your monthly spend."
               : "The phone's own recognizer: free and shows words as you talk, but it often misses or swaps words with an accent."
           }
         >
@@ -102,6 +103,7 @@ export function SettingsForm({ budgetUsd }: { budgetUsd: number }) {
             ]}
           />
         </Field>
+        {prefs.accurateSpeech && <SttCompare />}
         <Field
           label="After you finish talking"
           hint={
@@ -197,8 +199,9 @@ export function SettingsForm({ budgetUsd }: { budgetUsd: number }) {
           <ChevronRight className="size-5 text-faint" aria-hidden />
         </Link>
         <p className="text-sm text-dim">
-          Monthly spending cap: <span className="font-extrabold text-text">${budgetUsd}</span>. The app stops paid calls
-          at the cap and warns you at 80%. Change it with MONTHLY_BUDGET_USD in Vercel.
+          Monthly spending cap: <span className="font-extrabold text-text">${budgetUsd}</span>. You get a warning on
+          Home at 80%. At the cap, new conversations pause and the phone&apos;s own voice and recognition take over.
+          Change it with MONTHLY_BUDGET_USD in Vercel.
         </p>
       </Section>
 

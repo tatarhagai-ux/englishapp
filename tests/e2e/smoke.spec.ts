@@ -471,3 +471,69 @@ test("after the 12-week plan: what changed, and a week to replay", async ({ page
   await expect(page.getByText("12-week plan complete")).toBeVisible();
   await expect(page.getByText("60 of 60 plan days done", { exact: false })).toBeVisible();
 });
+
+test("a wrong address gets a page in the app's own look, with a way back", async ({ page }) => {
+  await page.goto("/nothing-here");
+  await expect(page.getByRole("heading", { name: "This page isn't here" })).toBeVisible();
+  await page.getByRole("link", { name: "Go to Home" }).click();
+  await expect(page).toHaveURL("/");
+});
+
+test("spending: Home warns at 80%, and at the cap practice uses the phone's own voice", async ({ page }) => {
+  let ttsCalls = 0;
+  await page.route("**/api/tts", (route) => {
+    ttsCalls++;
+    return route.fulfill({ status: 503, json: {} });
+  });
+  const spend = async (usd: number) => {
+    await page.goto("/");
+    await page.evaluate((v) => {
+      const cap = Number(document.documentElement.dataset.budget);
+      const d = new Date();
+      const month = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+      const state = { v: 1, errors: {}, phrases: [], sessions: [], spend: { [month]: cap * v } };
+      localStorage.setItem("sw_learner_v1", JSON.stringify(state));
+    }, usd);
+    await page.reload();
+  };
+  await spend(0.5);
+  await expect(page.getByText(/used this month/)).toHaveCount(0);
+  await spend(0.85);
+  await expect(page.getByText(/used this month/)).toBeVisible();
+  await expect(page.getByText(/At the cap, new conversations pause/)).toBeVisible();
+  await spend(1);
+  await expect(page.getByText(/New conversations are paused/)).toBeVisible();
+  await page.goto("/settings/voice");
+  await page.getByRole("button", { name: "Play Ava" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "browser's closest voice" })).toBeVisible();
+  expect(ttsCalls).toBe(0);
+});
+
+test("settings travel with sync: a change is stored with progress, a newer one is applied", async ({ page }) => {
+  await page.goto("/settings");
+  await page.getByRole("group", { name: "Conversation length" }).getByRole("button", { name: "15 min" }).click();
+  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem("sw_learner_v1")!).settings);
+  expect((await stored()).values).toMatchObject({ sessionMinutes: 15 });
+  // As if the computer changed it later and sync brought it here.
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem("sw_learner_v1")!);
+    s.settings = { at: "2099-01-01T00:00:00.000Z", values: { ...s.settings.values, sessionMinutes: 5 } };
+    localStorage.setItem("sw_learner_v1", JSON.stringify(s));
+  });
+  await page.reload();
+  await expect(
+    page.getByRole("group", { name: "Conversation length" }).getByRole("button", { name: "5 min", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+});
+
+test("nothing sticks out sideways on a very narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const path of ["/", "/practice", "/progress", "/settings", "/settings/voice"]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    const out = await page.evaluate(() =>
+      [...document.querySelectorAll("nav a, main li, body")].some((e) => e.getBoundingClientRect().right > 321),
+    );
+    expect(out, path).toBe(false);
+  }
+});

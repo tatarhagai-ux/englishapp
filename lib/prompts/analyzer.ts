@@ -256,7 +256,7 @@ ${memory.length ? memory.map((m) => `- ${m}`).join("\n") : "(none yet)"}
 
 Rules:
 - Only judge LEARNER lines. Lines marked "in Hebrew, stuck" are not errors; ignore them, but phrases the tutor offered there are good "phrases".
-- The learner's lines come from speech recognition. Do not report punctuation, capitalization, or anything that is plausibly a recognition error.
+- The learner's lines come from speech recognition. Do not report punctuation, capitalization, or a recognition error. The transcript is word for word, so grammar mistakes in it (a wrong tense, a missing "a" or "the") are his. A recognition error is a word that makes no sense there but sounds like one that does. "Um", "uh", repeated words and false starts are normal speech, never mistakes.
 - Never "correct" something that is already natural English. When unsure, leave it out.
 - corrections: the 3 most useful fixes, most important first. "original" is his exact words, "better" is the natural version, "why_en" is one short plain-English sentence on why, "why_he" is the same explanation in natural Hebrew. severity: 3 = changes meaning or sounds clearly wrong, 2 = noticeable, 1 = minor.
 - other_errors: any further mistakes, briefly, for tracking.
@@ -335,7 +335,7 @@ Known mistake keys (for next_steps of kind "mistake"):
 ${known}
 
 Rules:
-- Only judge LEARNER lines. They come from speech recognition: ignore punctuation and plausible recognition errors. Lines marked "in Hebrew, stuck" are moments he could not find the words.
+- Only judge LEARNER lines. They come from speech recognition: ignore punctuation and recognition errors (a word that makes no sense but sounds like one that does). Hesitations such as "um" and restarts are normal speech; use them only to say where he searched for words. Lines marked "in Hebrew, stuck" are moments he could not find the words.
 - summary_en: one or two sentences on what the conversation was about and anything he said that matters, for the teacher's own notes.
 - focus: the ONE change that would most improve how he sounds next time. Pick a pattern that came up more than once or got in the way of being understood, not a small slip. point_en: the change in one plain sentence. said: his exact sentence that shows it. better: that sentence said naturally. try_en: one concrete thing to do in the next conversation ("When you talk about your job, start with I've been..."). point_he and try_he: the same in natural Hebrew. If his grammar was fine, focus on something else real: answers that were too short, one word used again and again, not asking anything back.
 - Never write generic advice ("practice more", "expand your vocabulary", "good job"). Every sentence must be about something he said here, so it could not be pasted into another student's report.

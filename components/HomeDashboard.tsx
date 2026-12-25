@@ -7,6 +7,7 @@ import { usePrefs } from "@/lib/client/prefs";
 import { hasPlacement, minutesOnDay, statsFrom, warmupItems } from "@/lib/learner/model";
 import { PLACEMENT_ID } from "@/content/scenarios";
 import { dayKey } from "@/lib/game/streak";
+import { BudgetNote } from "./BudgetNote";
 import { Greeting } from "./HomeClient";
 import { UnfinishedCard } from "./UnfinishedCard";
 import { ReportWaitingCard } from "./ReportWaitingCard";
@@ -55,6 +56,8 @@ export function HomeDashboard({ ready }: { ready: boolean }) {
           {stats.currentStreak}
         </span>
       </header>
+
+      {hydrated && <BudgetNote />}
 
       {!ready && (
         <Link

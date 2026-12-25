@@ -1,6 +1,9 @@
 "use client";
 
 import { createSpeechGate, rms } from "./speech-gate";
+import { budgetNow } from "./budget";
+import { readPrefs } from "./prefs";
+import type { SttModelId } from "@/content/stt-models";
 
 /**
  * Accurate recognition: record the answer, then have a speech model (Whisper, through
@@ -24,6 +27,8 @@ let probe: Promise<boolean> | null = null;
  * a network blip or a not-yet-unlocked app is asked again next time.
  */
 export function serverSttReady(): Promise<boolean> {
+  // Over the monthly cap: the phone's own recognizer, which is free.
+  if (budgetNow() === "blocked") return Promise.resolve(false);
   if (available !== null) return Promise.resolve(available);
   probe ??= fetch("/api/transcribe")
     .then(async (r) => {
@@ -169,8 +174,17 @@ async function toBase64(blob: Blob): Promise<string> {
 export async function transcribeRecording(
   rec: Recording,
   language: "en" | "he" = "en",
+  /** Try exactly this model (the comparison in Settings); otherwise his chosen one. */
+  only?: SttModelId,
 ): Promise<{ text: string; costUsd: number }> {
-  const body = JSON.stringify({ audio: await toBase64(rec.blob), format: formatFor(rec.mime), language });
+  const body = JSON.stringify({
+    audio: await toBase64(rec.blob),
+    format: formatFor(rec.mime),
+    language,
+    // His choice is about English; Hebrew stays with the default, which handles both.
+    model: only ?? (language === "en" ? readPrefs().sttModel : null) ?? undefined,
+    exact: only ? true : undefined,
+  });
   const send = () =>
     fetch("/api/transcribe", { method: "POST", headers: { "content-type": "application/json" }, body });
   // One quiet retry: a dropped connection shouldn't cost him a whole spoken answer.
@@ -181,7 +195,7 @@ export async function transcribeRecording(
     });
   if (res.status === 401) throw new SttError("unauthorized");
   if (res.status === 503 || res.status === 402) {
-    markUnavailable();
+    if (!only) markUnavailable();
     throw new SttError("unavailable");
   }
   if (!res.ok) {
@@ -189,7 +203,7 @@ export async function transcribeRecording(
       .json()
       .then((b: { error?: string }) => b.error)
       .catch(() => undefined);
-    if (code === "provider_auth") markUnavailable();
+    if (code === "provider_auth" && !only) markUnavailable();
     throw new SttError(code === "provider_auth" ? "unavailable" : "network");
   }
   const json = (await res.json()) as { text?: string; costUsd?: number };

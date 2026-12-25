@@ -5,7 +5,7 @@ import { llm, type Usage } from "@/lib/providers/llm";
 import type { ChatMessage } from "@/lib/providers/llm/types";
 import { errorResponse } from "@/lib/http/errors";
 import { ProviderError } from "@/lib/providers/errors";
-import { CHAT_LIMITS, turn } from "@/lib/conversation/types";
+import { CHAT_LIMITS, HISTORY_MAX_TURNS, turn } from "@/lib/conversation/types";
 import {
   analysisSchema,
   buildAnalyzerMessages,
@@ -15,6 +15,7 @@ import {
   parseCoach,
   whyUnusable,
 } from "@/lib/prompts/analyzer";
+import { trimForReport } from "@/lib/conversation/trim";
 import { scenarioById } from "@/content/scenarios";
 import { challengeById } from "@/content/challenges";
 
@@ -27,7 +28,7 @@ const RETRY_BEFORE_MS = 25_000;
 
 const body = z.object({
   scenarioId: z.string().min(1).max(80),
-  history: z.array(turn).min(1).max(120),
+  history: z.array(turn).min(1).max(HISTORY_MAX_TURNS),
   /** Facts already remembered, so the report can retire the ones that are out of date. */
   memory: z.array(z.string().max(CHAT_LIMITS.fact)).max(40).default([]),
   /** Today's challenge id, so the wrap-up can say whether he met it. */
@@ -133,7 +134,8 @@ export async function POST(req: Request) {
     const { analyzerModel, chatModel } = llmConfig();
     const models = [analyzerModel, chatModel];
     const started = Date.now();
-    const { history, memory } = parsed.data;
+    const { memory } = parsed.data;
+    const history = trimForReport(parsed.data.history);
     const coachCall = () =>
       withFallback(models, (m) =>
         jsonCall(
