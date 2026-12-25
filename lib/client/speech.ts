@@ -8,6 +8,7 @@ import { canRecordAudio, recordUtterance, serverSttReady, SttError, transcribeRe
 import { diffWords } from "@/lib/text/diff";
 import {
   browserSpeechActive,
+  deviceVoiceActive,
   createRecognition,
   mergeFinal,
   markAzureMissing,
@@ -620,6 +621,8 @@ export class SpeechQueue {
       voiceId: string;
       getRate: () => number;
       onStart?: () => void;
+      /** The first sound of a sentence is about to play (onStart fires while it still loads). */
+      onSound?: () => void;
       onIdle?: () => void;
       onChars?: (chars: number) => void;
       onError?: (err: unknown) => void;
@@ -634,7 +637,7 @@ export class SpeechQueue {
   speak(text: string, rate?: number) {
     const clean = text.trim();
     if (!clean) return;
-    const audio: Promise<Blob | "browser" | null> = browserSpeechActive()
+    const audio: Promise<Blob | "browser" | null> = deviceVoiceActive()
       ? Promise.resolve("browser")
       : fetchSpeech(clean, this.opts.voiceId, rate ?? this.opts.getRate()).then(
           (blob) => {
@@ -642,10 +645,8 @@ export class SpeechQueue {
             return blob;
           },
           (err) => {
-            if (err instanceof TtsRequestError && err.kind === "not_configured") {
-              markAzureMissing();
-              return "browser" as const;
-            }
+            // Any trouble with the AI voice: the phone's own voice reads this sentence.
+            if (err instanceof TtsRequestError && err.kind !== "unauthorized") return "browser" as const;
             this.opts.onError?.(err);
             return null;
           },
@@ -661,6 +662,7 @@ export class SpeechQueue {
       const next = this.queue.shift()!;
       const blob = await next.audio;
       if (!blob || gen !== this.generation) continue;
+      this.opts.onSound?.();
       if (blob === "browser") {
         await speakInBrowser(next.text, this.opts.voiceId, next.rate ?? this.opts.getRate()).catch((err) =>
           this.opts.onError?.(err),

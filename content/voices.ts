@@ -11,6 +11,8 @@ export interface Voice {
   id: string;
   /** Azure voice name. */
   azureName: string;
+  /** The closest Kokoro voice (American and British only, so other accents are approximate). */
+  kokoro: string;
   locale: string;
   displayName: string;
   gender: Gender;
@@ -23,6 +25,7 @@ export const VOICES: readonly Voice[] = [
   {
     id: "ava",
     azureName: "en-US-AvaMultilingualNeural",
+    kokoro: "af_heart",
     locale: "en-US",
     displayName: "Ava",
     gender: "female",
@@ -33,6 +36,7 @@ export const VOICES: readonly Voice[] = [
   {
     id: "andrew",
     azureName: "en-US-AndrewMultilingualNeural",
+    kokoro: "am_michael",
     locale: "en-US",
     displayName: "Andrew",
     gender: "male",
@@ -43,6 +47,7 @@ export const VOICES: readonly Voice[] = [
   {
     id: "emma",
     azureName: "en-US-EmmaMultilingualNeural",
+    kokoro: "af_bella",
     locale: "en-US",
     displayName: "Emma",
     gender: "female",
@@ -53,6 +58,7 @@ export const VOICES: readonly Voice[] = [
   {
     id: "brian",
     azureName: "en-US-BrianMultilingualNeural",
+    kokoro: "am_puck",
     locale: "en-US",
     displayName: "Brian",
     gender: "male",
@@ -63,6 +69,7 @@ export const VOICES: readonly Voice[] = [
   {
     id: "jenny",
     azureName: "en-US-JennyNeural",
+    kokoro: "af_sarah",
     locale: "en-US",
     displayName: "Jenny",
     gender: "female",
@@ -73,6 +80,7 @@ export const VOICES: readonly Voice[] = [
   {
     id: "guy",
     azureName: "en-US-GuyNeural",
+    kokoro: "am_fenrir",
     locale: "en-US",
     displayName: "Guy",
     gender: "male",
@@ -83,6 +91,7 @@ export const VOICES: readonly Voice[] = [
   {
     id: "sonia",
     azureName: "en-GB-SoniaNeural",
+    kokoro: "bf_emma",
     locale: "en-GB",
     displayName: "Sonia",
     gender: "female",
@@ -93,6 +102,7 @@ export const VOICES: readonly Voice[] = [
   {
     id: "ryan",
     azureName: "en-GB-RyanNeural",
+    kokoro: "bm_george",
     locale: "en-GB",
     displayName: "Ryan",
     gender: "male",
@@ -103,6 +113,7 @@ export const VOICES: readonly Voice[] = [
   {
     id: "natasha",
     azureName: "en-AU-NatashaNeural",
+    kokoro: "bf_isabella",
     locale: "en-AU",
     displayName: "Natasha",
     gender: "female",
@@ -113,6 +124,7 @@ export const VOICES: readonly Voice[] = [
   {
     id: "william",
     azureName: "en-AU-WilliamNeural",
+    kokoro: "bm_lewis",
     locale: "en-AU",
     displayName: "William",
     gender: "male",
@@ -123,6 +135,7 @@ export const VOICES: readonly Voice[] = [
   {
     id: "neerja",
     azureName: "en-IN-NeerjaNeural",
+    kokoro: "af_kore",
     locale: "en-IN",
     displayName: "Neerja",
     gender: "female",
@@ -133,6 +146,7 @@ export const VOICES: readonly Voice[] = [
   {
     id: "prabhat",
     azureName: "en-IN-PrabhatNeural",
+    kokoro: "am_onyx",
     locale: "en-IN",
     displayName: "Prabhat",
     gender: "male",

@@ -3,6 +3,8 @@ import { z } from "zod";
 import { speech } from "@/lib/providers/speech";
 import { errorResponse } from "@/lib/http/errors";
 import { voiceById } from "@/content/voices";
+import { synthesizeOnOpenRouter, ttsConfigured } from "@/lib/providers/speech/openrouter";
+import { setupStatus } from "@/lib/env";
 
 export const runtime = "nodejs";
 
@@ -23,6 +25,22 @@ export async function POST(req: Request) {
   if (!voice) return NextResponse.json({ error: "unknown_voice" }, { status: 400 });
 
   try {
+    // Azure when it's set up; otherwise the AI voice on the same key as the chat.
+    if (!setupStatus().azure && ttsConfigured()) {
+      const out = await synthesizeOnOpenRouter({
+        text: parsed.data.text,
+        voice: voice.kokoro,
+        rate: parsed.data.rate,
+        signal: req.signal,
+      });
+      return new Response(out.audio, {
+        headers: {
+          "content-type": out.contentType,
+          "cache-control": "private, max-age=86400",
+          "x-cost-usd": out.costUsd.toFixed(8),
+        },
+      });
+    }
     const out = await speech().synthesize({
       text: parsed.data.text,
       voice: voice.azureName,

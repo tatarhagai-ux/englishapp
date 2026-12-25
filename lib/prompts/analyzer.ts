@@ -140,6 +140,23 @@ export const analysisSchema = z.object({
     }),
     3,
   ),
+  /** The one thing worth changing next time, shown at the top of the report. */
+  focus: z
+    .object({
+      point_en: z
+        .string()
+        .trim()
+        .min(3)
+        .transform((t) => t.slice(0, 200)),
+      point_he: text(200),
+      /** His sentence that shows it, and how to say it. */
+      said: text(240),
+      better: text(240),
+      try_en: text(240),
+      try_he: text(240),
+    })
+    .optional()
+    .catch(undefined),
   /** One small task for before the next conversation. */
   homework: z
     .object({
@@ -288,6 +305,7 @@ export const coachSchema = analysisSchema.pick({
   homework: true,
   challenge: true,
   upgrades: true,
+  focus: true,
 });
 export type Coach = z.infer<typeof coachSchema>;
 
@@ -319,6 +337,8 @@ ${known}
 Rules:
 - Only judge LEARNER lines. They come from speech recognition: ignore punctuation and plausible recognition errors. Lines marked "in Hebrew, stuck" are moments he could not find the words.
 - summary_en: one or two sentences on what the conversation was about and anything he said that matters, for the teacher's own notes.
+- focus: the ONE change that would most improve how he sounds next time. Pick a pattern that came up more than once or got in the way of being understood, not a small slip. point_en: the change in one plain sentence. said: his exact sentence that shows it. better: that sentence said naturally. try_en: one concrete thing to do in the next conversation ("When you talk about your job, start with I've been..."). point_he and try_he: the same in natural Hebrew. If his grammar was fine, focus on something else real: answers that were too short, one word used again and again, not asking anything back.
+- Never write generic advice ("practice more", "expand your vocabulary", "good job"). Every sentence must be about something he said here, so it could not be pasted into another student's report.
 - score: fluency, accuracy, range and task, each 0 to 100, for THIS conversation. Be honest, not generous: 50 to 60 is a normal B1+ conversation, above 85 is rare. fluency = flow and little hesitation, accuracy = mistakes that matter relative to how much he said, range = variety of words and structures, task = how much of the task he completed. note_en: one sentence on what moved the score most.
 - felt_en and felt_he: two or three sentences from the teacher's side, in plain words: where he flowed, where he got stuck or searched for a word, and one thing that stood out. Warm but real. The same text in natural Hebrew for felt_he.
 - next_steps: up to 3 things to do right now, most useful first. Each has a kind: "say" (target = one of the Say it set ids listed above, the one that fits his biggest mistake), "mistake" (target = one of the known mistake keys above that he made in this conversation), "cards" (his word cards), "listen" (a listening story), "talk" (a one-minute talk), or "review" (quick review of old mistakes). why_en: one short reason that points at something he said in THIS conversation. why_he: the same in Hebrew.
@@ -332,7 +352,7 @@ ${
 }- Keep every text short. Hebrew must be natural, not a word-for-word translation.
 
 JSON shape:
-{"summary_en":"","score":{"fluency":60,"accuracy":60,"range":55,"task":70,"note_en":""},"felt_en":"","felt_he":"","next_steps":[{"kind":"say","target":"","why_en":"","why_he":""}],"homework":{"task_en":"","task_he":""},"upgrades":[{"plain":"","better":"","meaning_he":"","example":""}]${
+{"summary_en":"","focus":{"point_en":"","point_he":"","said":"","better":"","try_en":"","try_he":""},"score":{"fluency":60,"accuracy":60,"range":55,"task":70,"note_en":""},"felt_en":"","felt_he":"","next_steps":[{"kind":"say","target":"","why_en":"","why_he":""}],"homework":{"task_en":"","task_he":""},"upgrades":[{"plain":"","better":"","meaning_he":"","example":""}]${
     challenge ? `,"challenge":{"met":false,"note_en":""}` : ""
   }}`;
 

@@ -40,7 +40,7 @@ export function QuizQuestion({
               onClick={() => onPick(oi)}
               disabled={show}
               className={clsx(
-                "flex items-center gap-2 rounded-xl border-2 px-3 py-2.5 text-left text-sm font-bold",
+                "flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-sm font-bold",
                 !show && "border-line hover:border-accent/60",
                 show && isRight && "border-go bg-go/10 text-good",
                 show && picked === oi && !isRight && "border-bad bg-bad/10 text-bad",

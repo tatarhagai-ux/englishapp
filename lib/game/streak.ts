@@ -53,12 +53,13 @@ export function computeStreak(
   return { current, practicedToday, frozenDays };
 }
 
-export function bestStreak(activeDays: Iterable<string>): number {
+/** The longest streak ever, by the same rule as computeStreak (short rests don't break it). */
+export function bestStreak(activeDays: Iterable<string>, restDays = 0): number {
   const days = [...new Set([...activeDays].map(toDayNumber))].sort((a, b) => a - b);
   let best = 0;
   let run = 0;
   for (let i = 0; i < days.length; i++) {
-    run = i > 0 && days[i] === days[i - 1] + 1 ? run + 1 : 1;
+    run = i > 0 && days[i] - days[i - 1] <= restDays + 1 ? run + 1 : 1;
     best = Math.max(best, run);
   }
   return best;

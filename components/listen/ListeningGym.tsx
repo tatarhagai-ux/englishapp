@@ -169,9 +169,9 @@ export function ListeningGym() {
         </header>
 
         {done && round && (
-          <section className="rounded-3xl bg-go p-5 text-go-ink" style={{ boxShadow: "0 6px 0 var(--go-deep)" }}>
+          <section className="tile p-5">
             <p className="flex items-center gap-2 text-lg font-black">
-              <Trophy className="size-6" aria-hidden /> {score} of {round.items.length} correct · +{score * 5} XP
+              <Trophy className="size-6" aria-hidden /> {score} of {round.items.length} correct
             </p>
             <p className="mt-1 font-bold">
               {listening.rate > round.rate
@@ -307,7 +307,7 @@ export function ListeningGym() {
                 onClick={() => setAccent(a)}
                 aria-pressed={accent === a}
                 className={clsx(
-                  "rounded-full border-2 px-3 py-1.5 text-sm font-extrabold",
+                  "rounded-full border px-3 py-1.5 text-sm font-extrabold",
                   accent === a ? "border-accent bg-accent-soft text-accent" : "border-line text-dim",
                 )}
               >
@@ -320,7 +320,7 @@ export function ListeningGym() {
         <button
           type="button"
           onClick={start}
-          className="btn-3d btn-go flex w-full items-center justify-center gap-2 py-4 text-lg uppercase"
+          className="btn-3d btn-go flex w-full items-center justify-center gap-2 py-4 text-lg"
         >
           <Headphones className="size-5" aria-hidden /> {done ? "Another round" : `Start ${ROUND} sentences`}
         </button>
@@ -390,7 +390,7 @@ export function ListeningGym() {
               autoComplete="off"
               autoCapitalize="off"
               spellCheck={false}
-              className="w-full rounded-xl border-2 border-line bg-elev-2 px-4 py-3 outline-none focus:border-accent"
+              className="w-full rounded-xl border border-line bg-elev-2 px-4 py-3 outline-none focus:border-accent"
             />
             <div className="grid grid-cols-3 gap-3">
               <button
@@ -403,7 +403,7 @@ export function ListeningGym() {
               <button
                 type="submit"
                 disabled={!typed.trim()}
-                className="btn-3d btn-go col-span-2 py-3 uppercase disabled:opacity-60"
+                className="btn-3d btn-go col-span-2 py-3 disabled:opacity-60"
               >
                 Check
               </button>
@@ -416,7 +416,7 @@ export function ListeningGym() {
               type="button"
               onClick={() => void shadow()}
               disabled={mic.waiting}
-              className="btn-3d btn-go flex w-full items-center justify-center gap-2 py-4 uppercase disabled:opacity-70"
+              className="btn-3d btn-go flex w-full items-center justify-center gap-2 py-4 disabled:opacity-70"
             >
               {mic.busy ? (
                 <MicBusyLabel phase={mic.phase} />
@@ -441,7 +441,7 @@ export function ListeningGym() {
               result.correct ? "bg-go/15 text-good" : "bg-warn/15 text-warn",
             )}
           >
-            {result.correct ? "Got it! +5 XP" : "Not quite. Here's the sentence."}
+            {result.correct ? "Got it." : "Not quite. Here's the sentence."}
           </p>
           <p className="tile p-4 text-lg font-extrabold leading-snug">{item!.text}</p>
           {result.tokens && (
@@ -462,7 +462,7 @@ export function ListeningGym() {
             </p>
           )}
           {result.pron && !result.pron.scored && (
-            <p className="text-xs text-faint">Word check only. Sound scores come once Azure is connected.</p>
+            <p className="text-xs text-faint">Word check only. It doesn&apos;t score the sounds.</p>
           )}
           {result.pron?.scored && (
             <p className="text-sm font-bold">
@@ -474,7 +474,7 @@ export function ListeningGym() {
           <button
             type="button"
             onClick={next}
-            className="btn-3d btn-go flex w-full items-center justify-center gap-2 py-4 uppercase"
+            className="btn-3d btn-go flex w-full items-center justify-center gap-2 py-4"
           >
             {index + 1 >= round.items.length ? "Finish" : "Next"} <ArrowRight className="size-5" aria-hidden />
           </button>

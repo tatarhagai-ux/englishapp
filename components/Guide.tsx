@@ -105,7 +105,7 @@ export function Guide() {
         <h2 id="week-title" className="font-black">
           A balanced week: the plan day, plus one short extra
         </h2>
-        <ul className="tile divide-y-2 divide-line overflow-hidden">
+        <ul className="tile divide-y divide-line overflow-hidden">
           {WEEK.map((w) => (
             <li key={w.day} className="flex gap-3 px-4 py-2.5 text-sm">
               <span className="w-10 shrink-0 font-black text-accent">{w.day}</span>

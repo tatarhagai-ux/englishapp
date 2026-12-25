@@ -1,8 +1,18 @@
 # Speakwise: סיכום מפורט למעבר לשיחה חדשה
 
-עודכן ב-31.10.2026 (ערב). מי שקורא: Claude בשיחה החדשה. המשתמש הוא חגי תתר. תקרא את כל הקובץ לפני שמתחילים, ואל תתחיל לבנות לפני שאישרת עם חגי מה הוא רוצה.
+עודכן ב-25.12.2026. מי שקורא: Claude בשיחה החדשה. המשתמש הוא חגי תתר. תקרא את כל הקובץ לפני שמתחילים, ואל תתחיל לבנות לפני שאישרת עם חגי מה הוא רוצה.
 
 ## 0. איפה עצרנו
+
+**עדכון 25.12.2026** (ענף `claude/amazing-keller-4ftsnm`, טיוטה, לא ממוזג עד שחגי אומר). חגי אמר שהאפליקציה מבולגנת, שלא ברור איך ממשיכים אחרי 10 דקות ואיך עוצרים, ושהסיכום לא מועיל. מה השתנה:
+- **שיחה** (`components/session/ConversationScreen.tsx`): כפתורי Pause ו-Finish עם טקסט. Finish פותח חלון (`components/Sheet.tsx`) עם שלוש בחירות. כשהזמן המתוכנן נגמר יש שאלה אחת: See my summary או Keep talking. שום שיחה לא נסגרת לבד. גם אחרי בדיקת רמה ו-One-minute talk הוא בוחר. עזרה: I'm stuck, Repeat ו-More help.
+- **שליחה מיד אחרי Stop**, עם "Not what you said? Edit" שמחזיר את התשובה ואת התגובה אליה (`editLast`, `learner.takeBackFrom`). מי שרוצה לבדוק קודם: Settings, After you finish talking. אפשר להיכנס לדברי המורה בלחיצה על המיקרופון.
+- **קול:** `lib/providers/speech/openrouter.ts`, מודל `hexgrad/kokoro-82m` על אותו מפתח. כל דמות מקבלת קול ב-`content/voices.ts` (`kokoro`). בכל תקלה הקול של הטלפון ממשיך, ואחרי 3 תקלות ברצף מפסיקים לנסות עד טעינה מחדש. אפשר להחליף עם `TTS_MODEL` ו-`TTS_VOICE`.
+- **זיהוי דיבור:** `openai/whisper-large-v3-turbo`, ואם הוא נדחה חוזרים ל-`openai/whisper-1`. "Accurate" דולק עכשיו כברירת מחדל, וגם מי ששמר הגדרות ישנות מקבל את זה פעם אחת (`revision` ב-`lib/client/prefs.ts`).
+- **דוח:** `focus` חדש בסכמה (`lib/prompts/analyzer.ts`): הדבר האחד לעבוד עליו, עם משפט שלו ומשפט מתוקן. ציון מפורט, משימה, ביטויים ונתונים מקופלים.
+- **עיצוב:** גופן Geist, צבע מוביל אחד, כפתורים שטוחים, בלי אותיות גדולות. XP, רמות ו-Boss mistake הוסרו מהמסכים (הנתונים עצמם נשמרו). הבית וה-Progress קוצרו, והיעדים היומיים עברו ל-Progress.
+- **באג:** `bestStreak` התעלם מימי מנוחה, ולכן השיא יצא נמוך מהרצף הנוכחי.
+- **לא נבדק חי:** openrouter.ai חסום מהסביבה, ולכן מזהי המודלים, שמות הקולות והמחירים (הערכה: בערך דולר למיליון תווים) לא אומתו מול השירות. Settings, Tutor voice אומר אם נוגן הקול של הטלפון במקום קול ה-AI. בסוף Settings מופיע זמן התגובה הטיפוסי.
 
 **עדכון 31.10.2026:** [tatarhagai-ux/englishapp#20](https://github.com/tatarhagai-ux/englishapp/pull/20) (ענף `claude/upbeat-sagan-nrffii`, טיוטה, לא ממוזג). חגי ביקש: פחות חזרתיות, מורה שמאתגר אבל נעים, סיכום שיעור עם ציון ושיעורי בית, זיכרון אמיתי עליו, Practice מובן. נבנה בארבעה שלבים:
 1. **סיכום שיעור** (`components/report/LessonSummary.tsx`): ציון 0 עד 100 (Flow, Accuracy, Range, Task; המשקל ב-`totalScore`), "How it felt to your tutor", "Do this now" (רק קישורים אמיתיים, `lib/learner/steps.ts`), שיעורי בית (גם בבית, `openHomework`), מילים חזקות יותר עם "Add to my review". הדוח הוא **שתי קריאות במקביל** ב-`app/api/analyze/route.ts`: התיקונים (`buildAnalyzerMessages`) והסיכום (`buildCoachMessages`). קריאה אחת ארוכה חרגה מזמן התגובה, וחגי ראה שהסיכום לא עובד.

@@ -51,7 +51,7 @@ export function TopicPicker() {
       </header>
 
       <section aria-label="Your topic" className="tile space-y-3 border-accent/60 p-5">
-        <p className="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider text-faint">
+        <p className="flex items-center justify-between text-xs font-extrabold text-faint">
           Topic card
           <span>
             {done.size > 0
@@ -78,7 +78,7 @@ export function TopicPicker() {
 
       <Link
         href={`/session/${MINUTE_TALK_ID}?topic=${topic.id}`}
-        className="btn-3d btn-go flex w-full items-center justify-center gap-2 py-4 text-lg uppercase"
+        className="btn-3d btn-go flex w-full items-center justify-center gap-2 py-4 text-lg"
       >
         <Timer className="size-5" aria-hidden /> Talk about it <ArrowRight className="size-5" aria-hidden />
       </Link>

@@ -178,6 +178,16 @@ export const learner = {
     }));
   },
 
+  /** Drop the turns from this point on (he is fixing his last answer). */
+  takeBackFrom(id: string, index: number, seconds: number) {
+    learner.updateSession(id, (s) => ({
+      ...s,
+      turns: s.turns.slice(0, index),
+      speakingSeconds: Math.max(0, s.speakingSeconds - seconds),
+      stuckCount: Math.max(0, s.stuckCount - (s.turns[index]?.input === "stuck" ? 1 : 0)),
+    }));
+  },
+
   /** Paused mid-conversation: remember when and where the clock stood. */
   pauseSession(id: string, elapsedSeconds: number) {
     learner.updateSession(id, (s) => ({ ...s, pausedAt: new Date().toISOString(), pausedElapsed: elapsedSeconds }));

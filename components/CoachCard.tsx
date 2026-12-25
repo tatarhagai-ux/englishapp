@@ -4,7 +4,7 @@ import { useState } from "react";
 import { MessageCircleHeart } from "lucide-react";
 import clsx from "clsx";
 import { learner, useHydrated, useLearner } from "@/lib/client/learner";
-import { adaptation, learningTip, type TutorLevel } from "@/lib/learner/adapt";
+import type { TutorLevel } from "@/lib/learner/adapt";
 import { weeklySummary, weekStart } from "@/lib/learner/weekly";
 import { dayKey } from "@/lib/game/streak";
 import type { WeekFeeling } from "@/lib/learner/model";
@@ -27,10 +27,7 @@ export const LEVEL_TEXT: Record<TutorLevel, string> = {
   stretch: "A little harder",
 };
 
-/**
- * Home's coach corner: once he has practiced 3 days in a week, a one-tap "How did this week
- * feel?"; otherwise one small tip from how he has been practicing.
- */
+/** Once he has practiced 3 days in a week: a one-tap "How did this week feel?". */
 export function CoachCard() {
   const hydrated = useHydrated();
   const state = useLearner();
@@ -40,7 +37,6 @@ export function CoachCard() {
   const week = weekStart(today);
   const asked = state.feelings?.[week];
   const askNow = !asked && weeklySummary(state, today).thisWeek.daysPracticed >= 3;
-  const tip = learningTip(state);
 
   if (answered) {
     return (
@@ -76,16 +72,5 @@ export function CoachCard() {
     );
   }
 
-  if (!tip) return null;
-  const { level } = adaptation(state, today);
-  return (
-    <section aria-labelledby="tip-title" className="tile space-y-1.5 p-4">
-      <p className="text-xs font-extrabold uppercase tracking-wider text-faint">Coach&apos;s tip</p>
-      <h2 id="tip-title" className="font-black">
-        {tip.title}
-      </h2>
-      <p className="text-sm text-dim">{tip.body}</p>
-      <p className="pt-1 text-xs font-bold text-faint">Your tutor right now: {LEVEL_TEXT[level].toLowerCase()}.</p>
-    </section>
-  );
+  return null;
 }

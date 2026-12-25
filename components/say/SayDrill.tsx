@@ -305,7 +305,7 @@ export function SayDrill({ set, onRestart }: { set: SaySet; onRestart?: () => vo
         <ChevronLeft className="size-5" />
       </Link>
       <div className="flex-1">
-        <p className="text-xs font-extrabold uppercase tracking-wider text-faint">Say it in English</p>
+        <p className="text-xs font-extrabold text-faint">Say it in English</p>
         <h1 className="text-2xl font-black leading-tight">{set.title}</h1>
       </div>
     </header>
@@ -393,16 +393,14 @@ export function SayDrill({ set, onRestart }: { set: SaySet; onRestart?: () => vo
       </div>
 
       <section className="tile space-y-4 p-5">
-        <p className="text-xs font-extrabold uppercase tracking-wider text-faint">
-          {firstPass ? "How do you say it in English?" : "Once more"}
-        </p>
+        <p className="text-xs font-extrabold text-faint">{firstPass ? "How do you say it in English?" : "Once more"}</p>
         <p dir="rtl" lang="he" className="text-2xl font-black leading-snug">
           {item.he}
         </p>
         {hint && !done && (
           <ul aria-label="Hint: the words, mixed up" className="flex flex-wrap gap-1.5">
             {hint.map((w, i) => (
-              <li key={i} className="rounded-lg border-2 border-line bg-elev-2 px-2 py-1 text-sm font-bold">
+              <li key={i} className="rounded-lg border border-line bg-elev-2 px-2 py-1 text-sm font-bold">
                 {w}
               </li>
             ))}
@@ -474,7 +472,7 @@ export function SayDrill({ set, onRestart }: { set: SaySet; onRestart?: () => vo
               placeholder="Type it in English"
               autoComplete="off"
               autoCapitalize="sentences"
-              className="min-w-0 flex-1 rounded-xl border-2 border-line bg-elev-2 px-3 py-2.5 font-bold outline-none focus:border-accent"
+              className="min-w-0 flex-1 rounded-xl border border-line bg-elev-2 px-3 py-2.5 font-bold outline-none focus:border-accent"
             />
             <button type="submit" className="btn-3d btn-go px-4 text-sm">
               Check
@@ -498,11 +496,7 @@ export function SayDrill({ set, onRestart }: { set: SaySet; onRestart?: () => vo
               <RotateCcw className="size-5" aria-hidden /> Try again
             </button>
           )}
-          <button
-            type="button"
-            onClick={next}
-            className="btn-3d btn-go flex items-center justify-center gap-2 py-3.5 uppercase"
-          >
+          <button type="button" onClick={next} className="btn-3d btn-go flex items-center justify-center gap-2 py-3.5">
             {pos + 1 >= queue.length ? "Finish" : "Next"} <ArrowRight className="size-5" aria-hidden />
           </button>
         </div>

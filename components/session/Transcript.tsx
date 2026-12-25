@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Eye } from "lucide-react";
+import { Eye, Pencil } from "lucide-react";
 import clsx from "clsx";
 import type { Turn } from "@/lib/conversation/types";
 import { Avatar } from "../Avatar";
@@ -17,6 +17,8 @@ interface Props {
   hideTutorText: boolean;
   /** Waiting for the first words of a reply: show a typing bubble so the pause feels alive. */
   thinking?: boolean;
+  /** Take back the last spoken answer to fix what was heard. */
+  onEditLast?: () => void;
 }
 
 /** "Quick fix:" lines (precise mode) get the correction highlighted. */
@@ -31,13 +33,15 @@ function renderTutor(text: string) {
   );
 }
 
-export function Transcript({ turns, speakerName, pendingTutor, partial, hideTutorText, thinking }: Props) {
+export function Transcript({ turns, speakerName, pendingTutor, partial, hideTutorText, thinking, onEditLast }: Props) {
   const end = useRef<HTMLDivElement>(null);
   const [revealed, setRevealed] = useState<Set<number>>(new Set());
 
   useEffect(() => {
     end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [turns.length, pendingTutor, partial, thinking]);
+
+  const lastLearner = turns.map((t) => t.role).lastIndexOf("learner");
 
   return (
     <div className="space-y-3" aria-live="polite">
@@ -49,34 +53,44 @@ export function Transcript({ turns, speakerName, pendingTutor, partial, hideTuto
               <button
                 type="button"
                 onClick={() => setRevealed(new Set(revealed).add(i))}
-                className="flex items-center gap-2 rounded-2xl rounded-bl-md border-2 border-dashed border-line px-3.5 py-2.5 text-sm font-bold text-dim"
+                className="flex items-center gap-2 rounded-2xl rounded-bl-md border border-dashed border-line px-3.5 py-2.5 text-sm font-bold text-dim"
               >
                 <Eye className="size-4" aria-hidden /> Tap to show text
               </button>
             ) : (
-              <p className="max-w-[85%] rounded-2xl rounded-bl-md border-2 border-line bg-elev px-3.5 py-2.5 leading-relaxed">
+              <p className="max-w-[85%] rounded-2xl rounded-bl-md border border-line bg-elev px-3.5 py-2.5 leading-relaxed">
                 {renderTutor(t.text)}
               </p>
             )}
           </div>
         ) : (
-          <p
-            key={i}
-            dir={t.input === "stuck" ? "rtl" : "auto"}
-            lang={t.input === "stuck" ? "he" : "en"}
-            className={clsx(
-              "ml-auto max-w-[85%] rounded-2xl rounded-br-md px-3.5 py-2.5 leading-relaxed",
-              t.input === "stuck" ? "bg-warn/20 text-text" : "bg-accent text-white",
+          <div key={i} className="ml-auto flex max-w-[85%] flex-col items-end gap-1">
+            <p
+              dir={t.input === "stuck" ? "rtl" : "auto"}
+              lang={t.input === "stuck" ? "he" : "en"}
+              className={clsx(
+                "rounded-2xl rounded-br-md px-3.5 py-2.5 leading-relaxed",
+                t.input === "stuck" ? "bg-warn/20 text-text" : "bg-accent text-white",
+              )}
+            >
+              {t.text}
+            </p>
+            {onEditLast && i === lastLearner && (
+              <button
+                type="button"
+                onClick={onEditLast}
+                className="tap inline-flex items-center gap-1 px-1 text-xs font-bold text-dim hover:text-text"
+              >
+                <Pencil className="size-3" aria-hidden /> Not what you said? Edit
+              </button>
             )}
-          >
-            {t.text}
-          </p>
+          </div>
         ),
       )}
       {pendingTutor && (
         <div className="flex items-end gap-2">
           <Avatar name={speakerName} size={30} />
-          <p className="max-w-[85%] rounded-2xl rounded-bl-md border-2 border-line bg-elev px-3.5 py-2.5 leading-relaxed">
+          <p className="max-w-[85%] rounded-2xl rounded-bl-md border border-line bg-elev px-3.5 py-2.5 leading-relaxed">
             {hideTutorText ? "…" : pendingTutor}
           </p>
         </div>
@@ -85,7 +99,7 @@ export function Transcript({ turns, speakerName, pendingTutor, partial, hideTuto
         <div className="flex items-end gap-2">
           <Avatar name={speakerName} size={30} />
           <p
-            className="flex items-center gap-1 rounded-2xl rounded-bl-md border-2 border-line bg-elev px-4 py-3.5"
+            className="flex items-center gap-1 rounded-2xl rounded-bl-md border border-line bg-elev px-4 py-3.5"
             aria-label={`${speakerName} is thinking`}
           >
             {[0, 1, 2].map((i) => (

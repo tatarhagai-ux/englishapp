@@ -170,13 +170,15 @@ export async function transcribeRecording(
   rec: Recording,
   language: "en" | "he" = "en",
 ): Promise<{ text: string; costUsd: number }> {
-  const res = await fetch("/api/transcribe", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ audio: await toBase64(rec.blob), format: formatFor(rec.mime), language }),
-  }).catch(() => {
-    throw new SttError("network");
-  });
+  const body = JSON.stringify({ audio: await toBase64(rec.blob), format: formatFor(rec.mime), language });
+  const send = () =>
+    fetch("/api/transcribe", { method: "POST", headers: { "content-type": "application/json" }, body });
+  // One quiet retry: a dropped connection shouldn't cost him a whole spoken answer.
+  const res = await send()
+    .then((r) => (r.status >= 500 && r.status !== 503 ? send() : r), send)
+    .catch(() => {
+      throw new SttError("network");
+    });
   if (res.status === 401) throw new SttError("unauthorized");
   if (res.status === 503 || res.status === 402) {
     markUnavailable();

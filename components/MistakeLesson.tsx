@@ -91,7 +91,7 @@ export function MistakeLesson({ mistakeKey }: { mistakeKey: string }) {
           <ChevronLeft className="size-5" />
         </Link>
         <div className="flex-1">
-          <p className="text-xs font-extrabold uppercase tracking-wider text-faint">
+          <p className="text-xs font-extrabold text-faint">
             Mistake · {e.status} · seen {e.occurrences}×
           </p>
           <h1 className="text-2xl font-black leading-tight">{e.title}</h1>
@@ -182,7 +182,7 @@ export function MistakeLesson({ mistakeKey }: { mistakeKey: string }) {
           <button
             type="button"
             onClick={startDrill}
-            className="btn-3d btn-go flex w-full items-center justify-center gap-2 py-4 text-lg uppercase"
+            className="btn-3d btn-go flex w-full items-center justify-center gap-2 py-4 text-lg"
           >
             <Dumbbell className="size-5" aria-hidden /> Drill {count(Math.min(DRILL_SIZE, sayable.length), "sentence")}
           </button>

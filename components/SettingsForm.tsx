@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { typicalReplyWait } from "@/lib/client/latency";
 import { BookOpen, ChevronRight, Download, RefreshCw, ShieldCheck, Trash2, Upload } from "lucide-react";
 import { learner } from "@/lib/client/learner";
 import { usePrefs, type Prefs } from "@/lib/client/prefs";
@@ -79,7 +80,7 @@ export function SettingsForm({ budgetUsd }: { budgetUsd: number }) {
           label="Understanding your speech"
           hint={
             prefs.accurateSpeech
-              ? "Your answers are recorded and written down by an AI speech model: much better with an accent. About half a cent per minute of speech, counted in your monthly spend."
+              ? "Your answers are recorded and written down by an AI speech model: much better with an accent. Usually well under a cent a conversation, counted in your monthly spend."
               : "The phone's own recognizer: free and shows words as you talk, but it often misses or swaps words with an accent."
           }
         >
@@ -90,6 +91,24 @@ export function SettingsForm({ budgetUsd }: { budgetUsd: number }) {
             options={[
               { value: "accurate", label: "Accurate (AI)" },
               { value: "phone", label: "Phone's own" },
+            ]}
+          />
+        </Field>
+        <Field
+          label="After you finish talking"
+          hint={
+            prefs.checkBeforeSend
+              ? "You see what was heard and send it yourself."
+              : "Your answer goes straight to your tutor. If something was heard wrong, tap Edit under it."
+          }
+        >
+          <Segmented
+            label="After you finish talking"
+            value={prefs.checkBeforeSend ? "check" : "send"}
+            onChange={(v) => setPrefs({ checkBeforeSend: v === "check" })}
+            options={[
+              { value: "send", label: "Send right away" },
+              { value: "check", label: "Let me check" },
             ]}
           />
         </Field>
@@ -123,7 +142,7 @@ export function SettingsForm({ budgetUsd }: { budgetUsd: number }) {
             ]}
           />
         </Field>
-        <Field label="Conversation length" hint="Your tutor wraps up gently when time is up.">
+        <Field label="Conversation length" hint="When time is up you choose: see your summary or keep talking.">
           <Segmented
             label="Conversation length"
             value={prefs.sessionMinutes}
@@ -138,7 +157,7 @@ export function SettingsForm({ budgetUsd }: { budgetUsd: number }) {
       </Section>
 
       <Section title="Daily goal">
-        <Field label="Minutes of speaking per day" hint="Hitting it keeps your streak and earns bonus XP.">
+        <Field label="Minutes of speaking per day" hint="Hitting it keeps your streak.">
           <Segmented
             label="Daily goal"
             value={prefs.dailyGoalMinutes}
@@ -174,6 +193,8 @@ export function SettingsForm({ budgetUsd }: { budgetUsd: number }) {
           at the cap and warns you at 80%. Change it with MONTHLY_BUDGET_USD in Vercel.
         </p>
       </Section>
+
+      <ReplyWait />
 
       <Section title="What your tutor remembers" id="memory">
         <MemorySettings />
@@ -275,17 +296,12 @@ function DataControls() {
         </button>
       </div>
       {confirming && (
-        <div role="alertdialog" aria-labelledby="del-title" className="space-y-3 rounded-xl border-2 border-bad/50 p-3">
+        <div role="alertdialog" aria-labelledby="del-title" className="space-y-3 rounded-xl border border-bad/50 p-3">
           <p id="del-title" className="font-extrabold">
             Delete everything? Only a backup file can bring it back.
           </p>
           <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={deleteAll}
-              className="btn-3d flex-1 bg-bad py-2 text-sm text-white"
-              style={{ boxShadow: "0 4px 0 #9c1c33" }}
-            >
+            <button type="button" onClick={deleteAll} className="btn-3d flex-1 bg-bad py-2 text-sm text-white">
               Yes, delete
             </button>
             <button type="button" onClick={() => setConfirming(false)} className="btn-3d btn-ghost flex-1 py-2 text-sm">
@@ -355,7 +371,7 @@ function AppSection({ theme, onTheme }: { theme: Prefs["theme"]; onTheme: (t: Pr
 function Section({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) {
   return (
     <section id={id} aria-label={title} className="tile scroll-mt-4 space-y-4 p-4">
-      <h2 className="text-xs font-extrabold uppercase tracking-wider text-faint">{title}</h2>
+      <h2 className="text-xs font-extrabold text-faint">{title}</h2>
       {children}
     </section>
   );
@@ -368,5 +384,18 @@ function Field({ label, hint, children }: { label: string; hint: string; childre
       {children}
       <p className="text-sm text-dim">{hint}</p>
     </div>
+  );
+}
+
+/** How quickly the tutor answers on this device, measured from sending to the first sound. */
+function ReplyWait() {
+  const [wait, setWait] = useState<ReturnType<typeof typicalReplyWait>>(null);
+  useEffect(() => setWait(typicalReplyWait()), []);
+  if (!wait) return null;
+  return (
+    <p className="px-1 text-sm text-dim">
+      Your tutor usually starts talking {(wait.ms / 1000).toFixed(1)} seconds after you finish (last {wait.replies}{" "}
+      replies).
+    </p>
   );
 }

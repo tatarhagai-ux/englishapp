@@ -96,7 +96,7 @@ export function StoryPlayer({ story }: { story: Story }) {
           <ChevronLeft className="size-5" />
         </Link>
         <div className="flex-1">
-          <p className="text-xs font-extrabold uppercase tracking-wider text-faint">
+          <p className="text-xs font-extrabold text-faint">
             {isRadio ? "Radio" : "Listening story"} · {story.level}
             {best !== undefined && ` · best ${best}/${story.questions.length}`}
           </p>
@@ -172,7 +172,7 @@ export function StoryPlayer({ story }: { story: Story }) {
             setPhase("questions");
           }}
           disabled={plays === 0}
-          className="btn-3d btn-accent w-full py-3.5 uppercase disabled:opacity-50"
+          className="btn-3d btn-accent w-full py-3.5 disabled:opacity-50"
         >
           {plays === 0 ? "Listen first" : "Answer the questions"}
         </button>
@@ -199,7 +199,7 @@ export function StoryPlayer({ story }: { story: Story }) {
       )}
 
       {phase === "questions" && allAnswered && (
-        <button type="button" onClick={() => setPhase("review")} className="btn-3d btn-go w-full py-3.5 uppercase">
+        <button type="button" onClick={() => setPhase("review")} className="btn-3d btn-go w-full py-3.5">
           {correct}/{story.questions.length} right · Read the dialogue
         </button>
       )}

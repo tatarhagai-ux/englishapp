@@ -21,7 +21,7 @@ export function Orb({ state, size = 72, showLabel = true }: { state: OrbState; s
         ? { scale: [1, 1.12, 0.96, 1.08, 1] }
         : state === "listening"
           ? { scale: [1, 1.05, 1] }
-          : { rotate: 360 };
+          : { scale: [1, 0.85, 1] };
   return (
     <div className="flex flex-col items-center gap-2" role="status" aria-label={LABEL[state]}>
       <motion.div
@@ -30,11 +30,8 @@ export function Orb({ state, size = 72, showLabel = true }: { state: OrbState; s
         style={{
           width: size,
           height: size,
-          background:
-            state === "listening"
-              ? "radial-gradient(circle at 35% 30%, #8ef5c4, var(--go) 55%, var(--go-deep))"
-              : "radial-gradient(circle at 35% 30%, #b9a8ff, var(--accent) 55%, var(--accent-deep))",
-          boxShadow: state === "listening" ? "0 0 40px rgba(47,191,113,0.45)" : "0 0 40px rgba(124,92,255,0.45)",
+          background: state === "listening" ? "var(--go)" : state === "idle" ? "var(--line)" : "var(--accent)",
+          boxShadow: state === "idle" ? "none" : "0 0 0 4px var(--accent-soft)",
         }}
         animate={animate}
         transition={{
@@ -43,7 +40,7 @@ export function Orb({ state, size = 72, showLabel = true }: { state: OrbState; s
           ease: "easeInOut",
         }}
       />
-      {showLabel && <span className="text-xs font-extrabold uppercase tracking-wider text-dim">{LABEL[state]}</span>}
+      {showLabel && <span className="text-xs font-extrabold text-dim">{LABEL[state]}</span>}
     </div>
   );
 }

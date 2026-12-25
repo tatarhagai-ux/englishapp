@@ -81,7 +81,7 @@ export function QuickReview() {
           <p className="text-sm text-dim">
             Reviews show up here when a mistake or phrase is about to slip. A conversation adds new ones.
           </p>
-          <Link href="/practice" className="btn-3d btn-go inline-block px-5 py-3 uppercase">
+          <Link href="/practice" className="btn-3d btn-go inline-block px-5 py-3">
             Have a conversation
           </Link>
         </section>
@@ -110,7 +110,7 @@ export function QuickReview() {
               </button>
             ))}
           </div>
-          <button type="button" onClick={() => setItems(due)} className="btn-3d btn-go w-full py-4 text-lg uppercase">
+          <button type="button" onClick={() => setItems(due)} className="btn-3d btn-go w-full py-4 text-lg">
             Review {due.length} {due.length === 1 ? "item" : "items"}
           </button>
         </>

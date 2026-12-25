@@ -28,14 +28,14 @@ export function PlanToday({ ready, minutesToday, goal }: { ready: boolean; minut
 
   return (
     <section aria-labelledby="today-title" className="space-y-3">
-      <div className="rounded-3xl bg-accent p-5 text-white" style={{ boxShadow: "0 6px 0 var(--accent-deep)" }}>
-        <p className="text-xs font-extrabold uppercase tracking-wider">
+      <div className="tile p-5">
+        <p className="text-sm text-dim">
           {next ? `Week ${pos.week.week} of 12 · ${pos.week.title}` : "12-week plan complete"}
         </p>
         <h2 id="today-title" className="mt-1 text-2xl font-black leading-tight">
           {doneToday && next ? "Today's done. Keep going?" : (scenario?.title ?? "You finished the plan")}
         </h2>
-        <p className="mt-1 font-bold">
+        <p className="mt-1 text-dim">
           {next
             ? `${doneToday ? "Next: " : ""}Day ${next.day} of 5${next.check ? " · speaking check" : ""} · ${
                 scenario?.minutes ?? 10
@@ -52,7 +52,7 @@ export function PlanToday({ ready, minutesToday, goal }: { ready: boolean; minut
                 aria-label={`Day ${i + 1}${d ? ", done" : current ? ", next" : ""}`}
                 className={clsx(
                   "grid size-8 place-items-center rounded-full text-sm font-black",
-                  d ? "bg-xp text-[#3a2a00]" : current ? "bg-white text-accent-deep" : "bg-white/20",
+                  d ? "bg-accent text-white" : current ? "border border-accent text-accent" : "bg-elev-2 text-dim",
                 )}
               >
                 {d ? <Check className="size-4" strokeWidth={3} aria-hidden /> : i + 1}
@@ -61,30 +61,33 @@ export function PlanToday({ ready, minutesToday, goal }: { ready: boolean; minut
           })}
         </ol>
 
-        <p className="mt-3 rounded-xl bg-black/20 px-3 py-2 text-sm font-bold">
-          <span>This week&apos;s focus: </span>
+        <p className="mt-4 text-sm">
+          <span className="text-dim">This week&apos;s focus: </span>
           {pos.week.focus}
         </p>
 
         <div
-          className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/25"
+          className="mt-4 h-1.5 overflow-hidden rounded-full bg-elev-2"
           role="progressbar"
           aria-label="Minutes spoken today"
           aria-valuemin={0}
           aria-valuemax={goal}
           aria-valuenow={minutesToday}
         >
-          <div className="h-full rounded-full bg-xp" style={{ width: `${Math.min(1, minutesToday / goal) * 100}%` }} />
+          <div
+            className="h-full rounded-full bg-accent"
+            style={{ width: `${Math.min(1, minutesToday / goal) * 100}%` }}
+          />
         </div>
-        <p className="mt-1 text-xs font-extrabold">
-          {minutesToday} of {goal} minutes today · {pos.done} of {pos.total} plan days done
+        <p className="mt-2 text-xs text-dim">
+          {pos.done} of {pos.total} plan days done
         </p>
       </div>
 
       <Link
         href={href}
         className={clsx(
-          "btn-3d flex w-full items-center justify-center gap-2 py-4 text-lg uppercase",
+          "btn-3d flex w-full items-center justify-center gap-2 py-4 text-lg",
           doneToday ? "btn-ghost" : "btn-go",
         )}
       >
@@ -127,54 +130,65 @@ function WeekWords() {
   const state = useLearner();
   const pos = planPosition(state, dayKey(new Date()));
   const [open, setOpen] = useState<string | null>(null);
+  const [listOpen, setListOpen] = useState(false);
   const words = pos.week.words;
   const owned = words.filter((w) => wordUses(state, w) >= WORD_OWNED_USES).length;
   const shown = words.find((w) => w.text === open);
 
   return (
     <section aria-labelledby="words-title" className="tile space-y-3 p-4">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 id="words-title" className="font-black">
-          Words of the week
-        </h2>
-        <span className="text-xs font-extrabold text-faint">
-          {owned} of {words.length} yours
-        </span>
-      </div>
-      <p className="text-sm text-dim">
-        A step above everyday English. Use each one twice in a conversation and it&apos;s yours.
-      </p>
-      <ul className="flex flex-wrap gap-2">
-        {words.map((w) => {
-          const mine = wordUses(state, w) >= WORD_OWNED_USES;
-          return (
-            <li key={w.text}>
-              <button
-                type="button"
-                onClick={() => setOpen(open === w.text ? null : w.text)}
-                aria-pressed={open === w.text}
-                className={clsx(
-                  "flex items-center gap-1 rounded-xl border-2 px-2.5 py-1.5 text-sm font-extrabold",
-                  mine ? "border-good/50 text-good" : "border-line bg-elev-2",
-                  open === w.text && "border-accent",
-                )}
-              >
-                {mine && <Check className="size-3.5" strokeWidth={3} aria-hidden />}
-                {w.text}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      {shown && (
-        <div className="rounded-xl bg-elev-2 p-3 text-sm" aria-live="polite">
-          <p className="font-extrabold">{shown.text}</p>
-          <p className="text-dim">{shown.meaningEn}</p>
-          <p dir="rtl" lang="he" className="text-dim">
-            {shown.meaningHe}
+      <h2 id="words-title" className="font-black">
+        <button
+          type="button"
+          onClick={() => setListOpen((v) => !v)}
+          aria-expanded={listOpen}
+          className="flex w-full items-center gap-2 text-left"
+        >
+          <span className="flex-1">Words of the week</span>
+          <span className="text-sm font-bold text-dim">
+            {owned} of {words.length} yours
+          </span>
+          <ChevronDown className={clsx("size-4 text-dim transition-transform", listOpen && "rotate-180")} aria-hidden />
+        </button>
+      </h2>
+      {listOpen && (
+        <>
+          <p className="text-sm text-dim">
+            A step above everyday English. Use each one twice in a conversation and it&apos;s yours.
           </p>
-          <p className="mt-1 italic">“{shown.example}”</p>
-        </div>
+          <ul className="flex flex-wrap gap-2">
+            {words.map((w) => {
+              const mine = wordUses(state, w) >= WORD_OWNED_USES;
+              return (
+                <li key={w.text}>
+                  <button
+                    type="button"
+                    onClick={() => setOpen(open === w.text ? null : w.text)}
+                    aria-pressed={open === w.text}
+                    className={clsx(
+                      "flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-sm font-extrabold",
+                      mine ? "border-good/50 text-good" : "border-line bg-elev-2",
+                      open === w.text && "border-accent",
+                    )}
+                  >
+                    {mine && <Check className="size-3.5" strokeWidth={3} aria-hidden />}
+                    {w.text}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {shown && (
+            <div className="rounded-xl bg-elev-2 p-3 text-sm" aria-live="polite">
+              <p className="font-extrabold">{shown.text}</p>
+              <p className="text-dim">{shown.meaningEn}</p>
+              <p dir="rtl" lang="he" className="text-dim">
+                {shown.meaningHe}
+              </p>
+              <p className="mt-1 italic">“{shown.example}”</p>
+            </div>
+          )}
+        </>
       )}
     </section>
   );

@@ -246,7 +246,7 @@ export function PracticeLibrary() {
                 aria-controls="track-panel"
                 onClick={() => pickTrack(t.id)}
                 className={clsx(
-                  "flex items-center gap-2 rounded-2xl border-2 p-2.5 text-left transition-colors",
+                  "flex items-center gap-2 rounded-2xl border p-2.5 text-left transition-colors",
                   selected ? "border-current bg-elev" : "border-line bg-elev-2 hover:border-line",
                   selected && t.tone.text,
                 )}
@@ -308,18 +308,14 @@ function Suggested({ state }: { state: ReturnType<typeof useLearner> }) {
   const s = list[i % list.length];
   if (!s) return null;
   return (
-    <section
-      aria-labelledby="suggested-title"
-      className="rounded-3xl bg-accent p-5 text-white"
-      style={{ boxShadow: "0 6px 0 var(--accent-deep)" }}
-    >
-      <p id="suggested-title" className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider">
+    <section aria-labelledby="suggested-title" className="rounded-3xl bg-accent p-5 text-white">
+      <p id="suggested-title" className="flex items-center gap-1.5 text-xs font-extrabold">
         <Sparkles className="size-4" aria-hidden /> Suggested for you
       </p>
       <p className="mt-1 text-xl font-black leading-tight">{s.title}</p>
       <p className="mt-1 text-sm font-bold">{s.why}</p>
       <div className="mt-4 flex items-center gap-3">
-        <Link href={s.href} className="btn-3d btn-go flex flex-1 items-center justify-center gap-2 py-3 uppercase">
+        <Link href={s.href} className="btn-3d btn-go flex flex-1 items-center justify-center gap-2 py-3">
           Start · {s.minutes} min <ArrowRight className="size-4" aria-hidden />
         </Link>
         {list.length > 1 && (
@@ -422,9 +418,7 @@ function ScenarioCard({
         <span className="flex items-center gap-1.5 font-extrabold">
           {scenario.title}
           {next && (
-            <span className={clsx("rounded-md px-1.5 py-0.5 text-[10px] font-black uppercase", tone.soft, tone.text)}>
-              Next
-            </span>
+            <span className={clsx("rounded-md px-1.5 py-0.5 text-[10px] font-black", tone.soft, tone.text)}>Next</span>
           )}
         </span>
         <span className="block text-sm text-dim">{scenario.summary}</span>

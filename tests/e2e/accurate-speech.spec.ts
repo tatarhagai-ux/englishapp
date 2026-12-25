@@ -50,8 +50,10 @@ test("settings: choose between accurate recognition and the phone's own", async 
   });
   await page.goto("/settings");
   const choice = page.getByRole("group", { name: "Understanding your speech" });
-  await expect(choice.getByRole("button", { name: "Phone's own" })).toHaveAttribute("aria-pressed", "true");
-  await choice.getByRole("button", { name: "Accurate (AI)" }).click();
+  await expect(choice.getByRole("button", { name: "Accurate (AI)" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText(/written down by an AI speech model/)).toBeVisible();
+  await choice.getByRole("button", { name: "Phone's own" }).click();
+  await page.reload();
+  await expect(choice.getByRole("button", { name: "Phone's own" })).toHaveAttribute("aria-pressed", "true");
   expect(posted).toBe(0);
 });

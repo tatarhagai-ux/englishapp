@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { CheckCircle2, Headphones, Layers, MessageCircle, PartyPopper } from "lucide-react";
+import { CheckCircle2, Headphones, Layers, MessageCircle } from "lucide-react";
 import clsx from "clsx";
 import { learner, useLearner } from "@/lib/client/learner";
 import { perfectWeekStrip } from "@/lib/learner/model";
@@ -28,8 +28,7 @@ export function DailyQuests({ today, goal }: { today: string; goal: number }) {
     <section aria-labelledby="quests-title" className={clsx("tile space-y-3 p-4", perfect && "border-go")}>
       <div className="flex items-center justify-between">
         <h2 id="quests-title" className="flex items-center gap-2 font-black">
-          {perfect && <PartyPopper className="size-5 text-go" aria-hidden />}
-          {perfect ? "Perfect day!" : "Today's quests"}
+          {perfect ? "All done for today" : "Today's goals"}
         </h2>
         <span className="text-sm font-black text-dim">
           {finished}/{quests.length}
@@ -76,14 +75,14 @@ export function DailyQuests({ today, goal }: { today: string; goal: number }) {
               key={d.day}
               title={d.day}
               className={clsx(
-                "size-6 rounded-full border-2",
+                "size-6 rounded-full border",
                 d.perfect ? "border-go bg-go" : d.day === today ? "border-accent" : "border-line",
               )}
             />
           ))}
         </ol>
         <p className="flex-1 text-right text-xs font-bold text-dim">
-          {perfectThisWeek >= 5 ? "Perfect week!" : `${perfectThisWeek}/5 for a perfect week`}
+          {perfectThisWeek >= 5 ? "A full week" : `${perfectThisWeek} of 5 full days this week`}
         </p>
       </div>
     </section>

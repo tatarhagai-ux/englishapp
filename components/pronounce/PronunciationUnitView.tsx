@@ -81,7 +81,7 @@ export function PronunciationUnitView({ unit }: { unit: PronunciationUnit }) {
           <ChevronLeft className="size-5" />
         </Link>
         <div className="flex-1">
-          <p className="text-xs font-extrabold uppercase tracking-wider text-faint">
+          <p className="text-xs font-extrabold text-faint">
             Unit {index + 1} · {unit.focus}
           </p>
           <h1 className="text-2xl font-black leading-tight">{unit.title}</h1>
@@ -241,7 +241,7 @@ export function PronunciationUnitView({ unit }: { unit: PronunciationUnit }) {
               {result && (
                 <div className="space-y-2 rounded-xl bg-elev-2 p-3" aria-live="polite">
                   {!result.scored && (
-                    <p className="text-xs text-faint">Word check only. Sound scores come once Azure is connected.</p>
+                    <p className="text-xs text-faint">Word check only. It doesn&apos;t score the sounds.</p>
                   )}
                   <p className={clsx("flex-wrap gap-x-4 gap-y-1 text-sm font-bold", result.scored ? "flex" : "hidden")}>
                     <span>

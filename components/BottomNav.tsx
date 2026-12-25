@@ -28,7 +28,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-line bg-bg/90 backdrop-blur-xl lg:inset-y-0 lg:right-auto lg:w-56 lg:border-r-2 lg:border-t-0 lg:px-3 lg:pt-8"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/90 backdrop-blur-xl lg:inset-y-0 lg:right-auto lg:w-56 lg:border-r lg:border-t-0 lg:px-3 lg:pt-8"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <ul className="mx-auto flex max-w-xl justify-around px-2 lg:max-w-none lg:flex-col lg:justify-start lg:gap-1 lg:px-0">

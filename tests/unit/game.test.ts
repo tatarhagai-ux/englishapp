@@ -65,6 +65,8 @@ describe("streak", () => {
   it("finds the best run, ignoring duplicates and order", () => {
     expect(bestStreak(["2026-10-03", "2026-10-01", "2026-10-02", "2026-10-02", "2026-10-10"])).toBe(3);
     expect(bestStreak([])).toBe(0);
+    // Rest days count the same way as in the current streak, so best is never below current.
+    expect(bestStreak(["2026-10-01", "2026-10-04", "2026-10-06", "2026-10-10"], 2)).toBe(3);
   });
 
   it("formats days in Israel time", () => {

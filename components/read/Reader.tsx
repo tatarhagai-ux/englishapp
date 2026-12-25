@@ -174,7 +174,7 @@ export function Reader({ reading }: { reading: Reading }) {
           <ChevronLeft className="size-5" />
         </Link>
         <div className="flex-1">
-          <p className="text-xs font-extrabold uppercase tracking-wider text-faint">
+          <p className="text-xs font-extrabold text-faint">
             Short read · {reading.level} · {reading.minutes} min
           </p>
           <h1 className="text-2xl font-black leading-tight">{reading.title}</h1>
@@ -241,7 +241,7 @@ export function Reader({ reading }: { reading: Reading }) {
         <div
           role="dialog"
           aria-label={open.text}
-          className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-xl space-y-2 rounded-t-3xl border-2 border-line bg-elev p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] shadow-2xl"
+          className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-xl space-y-2 rounded-t-3xl border border-line bg-elev p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] shadow-2xl"
         >
           <div className="flex items-center gap-3">
             <p className="flex-1 text-xl font-black">{open.text}</p>

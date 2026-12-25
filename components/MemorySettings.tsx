@@ -38,7 +38,7 @@ export function MemorySettings() {
           maxLength={160}
           onChange={(e) => setDraft(e.target.value)}
           placeholder="He is reading Never Split the Difference."
-          className="min-w-0 flex-1 rounded-xl border-2 border-line bg-elev px-3 py-2 text-sm"
+          className="min-w-0 flex-1 rounded-xl border border-line bg-elev px-3 py-2 text-sm"
         />
         <button type="submit" className="btn-3d btn-ghost flex items-center gap-1 px-3 py-2 text-sm">
           <Plus className="size-4" aria-hidden /> Add
