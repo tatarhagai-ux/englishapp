@@ -60,7 +60,7 @@ export function LessonHistory() {
                     <span
                       className={clsx(
                         "grid size-11 shrink-0 place-items-center rounded-xl text-sm font-black",
-                        score !== null ? "bg-accent text-white" : "bg-elev-2 text-dim",
+                        score !== null ? "bg-accent text-on-accent" : "bg-elev-2 text-dim",
                       )}
                       aria-label={score !== null ? `Score ${score}` : undefined}
                     >

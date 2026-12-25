@@ -100,6 +100,8 @@ export interface SessionRecord {
   pausedElapsed?: number;
   /** Today's challenge for this conversation (content/challenges.ts). */
   challenge?: string;
+  /** Which tutor voice he talked with, so a paused conversation continues in the same one. */
+  tutorVoiceId?: string;
   /** The conversation's format and, for the surprise conversation, its topic (content/formats.ts). */
   format?: string;
   topic?: string;

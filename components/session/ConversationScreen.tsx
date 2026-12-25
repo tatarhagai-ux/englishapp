@@ -24,9 +24,9 @@ import {
 import clsx from "clsx";
 import { characterName, MINUTE_TALK_ID, scenarioById, SURPRISE_ID } from "@/content/scenarios";
 import { TALK_TOPICS, topicById, topicOpener } from "@/content/topics";
-import { voiceById, DEFAULT_TUTOR_VOICE_ID } from "@/content/voices";
+import { drawVoice, voiceById, DEFAULT_TUTOR_VOICE_ID } from "@/content/voices";
 import type { Turn, TurnInput } from "@/lib/conversation/types";
-import { usePrefs } from "@/lib/client/prefs";
+import { readPrefs, usePrefs } from "@/lib/client/prefs";
 import { learner, useHydrated, useLearner } from "@/lib/client/learner";
 import { ApiError, API_ERROR_TEXT, assist, fetchOpener, streamChat } from "@/lib/client/api";
 import { nextChallenge, pickChallenge } from "@/lib/learner/challenge";
@@ -112,6 +112,20 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
 
   const isTutor = scenario.voiceId === null;
   const voice = voiceById(scenario.voiceId ?? prefs.tutorVoiceId) ?? voiceById(DEFAULT_TUTOR_VOICE_ID)!;
+  const voiceIdRef = useRef(voice.id);
+  voiceIdRef.current = voice.id;
+  const swapVoice = useCallback(() => {
+    const now = readPrefs();
+    setPrefs({ tutorVoiceId: drawVoice(now.voiceMix, now.tutorVoiceId) });
+  }, [setPrefs]);
+  // Mix mode: every tutor conversation opens with another voice he likes. Drawn once, before
+  // the conversation starts, so it stays the same person to the end.
+  const drawn = useRef(false);
+  useEffect(() => {
+    if (drawn.current || !isTutor || readPrefs().voiceMode !== "mix") return;
+    drawn.current = true;
+    swapVoice();
+  }, [isTutor, swapVoice]);
   // Roleplay characters go by their own name ("Tom"), not the voice's.
   const speakerName = characterName(scenario) ?? voice.displayName;
   const tutorName = voiceById(prefs.tutorVoiceId)?.displayName ?? "Ava";
@@ -424,7 +438,7 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
 
   const ensureQueue = useCallback(() => {
     queueRef.current ??= new SpeechQueue({
-      voiceId: voice.id,
+      getVoiceId: () => voiceIdRef.current,
       getRate: () => rateRef.current,
       onStart: () => setOrb("speaking"),
       onSound: () => {
@@ -444,7 +458,7 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
         }),
     });
     return queueRef.current;
-  }, [voice.id, afterTutorSpoke]);
+  }, [afterTutorSpoke]);
 
   // Tutor ----------------------------------------------------------------------------------
 
@@ -663,6 +677,8 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
       setTurnsBoth(resumable.turns);
       elapsedRef.current = Math.min(resumable.pausedElapsed ?? resumable.speakingSeconds * 2, limitSeconds - 60);
       learner.resumeSession(resumable.id);
+      // The same person he was talking with, not a newly drawn one.
+      if (isTutor && resumable.tutorVoiceId) setPrefs({ tutorVoiceId: resumable.tutorVoiceId });
     } else {
       // The fresh first line follows today's format. Until it arrives (or if it fails), the
       // surprise conversation has a scripted line in its format; the others keep their own.
@@ -671,6 +687,7 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
         challenge: challenge?.id,
         format: convFormat?.id,
         topic: surprise?.id,
+        tutorVoiceId: isTutor ? prefs.tutorVoiceId : undefined,
       });
       setTurnsBoth([{ role: "tutor", text: firstLine }]);
     }
@@ -863,6 +880,7 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
         scenario={scenario}
         voice={voice}
         isTutor={isTutor}
+        onSwapVoice={isTutor && prefs.voiceMode === "mix" && prefs.voiceMix.length > 1 ? swapVoice : undefined}
         mode={mode}
         onMode={setMode}
         onStart={() => void begin(false)}
@@ -1227,7 +1245,7 @@ export function ConversationScreen({ scenarioId, budgetUsd }: Props) {
                 aria-label={orb === "listening" ? (handsFree ? "Send now" : "Done talking") : "Start talking"}
                 className={clsx(
                   "btn-3d grid size-20 place-items-center rounded-full disabled:opacity-60",
-                  orb === "listening" ? "btn-accent" : "btn-go",
+                  orb === "listening" ? "btn-pop" : "btn-go",
                 )}
               >
                 {orb === "listening" && !handsFree ? (

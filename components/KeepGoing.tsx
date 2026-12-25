@@ -46,7 +46,7 @@ export function KeepGoing({
           href={next.href}
           className="tile flex items-center gap-3 border-accent/50 p-4 transition-colors hover:border-accent"
         >
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-white">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-on-accent">
             <MessageCircle className="size-5" aria-hidden />
           </span>
           <span className="flex-1">

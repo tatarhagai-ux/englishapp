@@ -118,6 +118,11 @@ const CHARACTER_TONE: Record<string, { pitch: number; rate: number }> = {
   ryan: { pitch: 0.04, rate: 0.97 },
   william: { pitch: -0.14, rate: 0.95 },
   prabhat: { pitch: 0.1, rate: 1 },
+  aria: { pitch: 0.08, rate: 1.01 },
+  michelle: { pitch: -0.12, rate: 0.95 },
+  libby: { pitch: 0.18, rate: 1.02 },
+  eric: { pitch: -0.18, rate: 0.99 },
+  thomas: { pitch: 0.13, rate: 1.01 },
 };
 
 /**

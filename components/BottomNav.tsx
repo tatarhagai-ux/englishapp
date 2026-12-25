@@ -47,7 +47,7 @@ export function BottomNav() {
                 <span
                   className={clsx(
                     "grid h-8 w-14 place-items-center rounded-full transition-colors lg:w-10",
-                    active && "bg-accent-soft text-accent ring-2 ring-accent/30",
+                    active && "bg-accent text-on-accent",
                   )}
                 >
                   <Icon className="size-5" aria-hidden />

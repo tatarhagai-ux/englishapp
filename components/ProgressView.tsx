@@ -71,15 +71,15 @@ export function ProgressView({ budgetUsd }: { budgetUsd: number }) {
         <dl className="mt-3 grid grid-cols-3 gap-3">
           <div className="rounded-xl bg-elev-2 p-3">
             <dt className="text-xs font-bold text-dim">Understanding</dt>
-            <dd className="text-2xl font-black">{PLACEMENT.comprehension}</dd>
+            <dd className="text-3xl font-black text-accent">{PLACEMENT.comprehension}</dd>
           </div>
           <div className="rounded-xl bg-elev-2 p-3">
             <dt className="text-xs font-bold text-dim">Speaking</dt>
-            <dd className="text-2xl font-black text-accent-2">{speaking}</dd>
+            <dd className="text-3xl font-black text-accent-2">{speaking}</dd>
           </div>
           <div className="rounded-xl bg-elev-2 p-3">
             <dt className="text-xs font-bold text-dim">Words / min</dt>
-            <dd className="text-2xl font-black">{wpm ?? "—"}</dd>
+            <dd className="text-3xl font-black text-xp">{wpm ?? "—"}</dd>
           </div>
         </dl>
         {history.length > 0 ? (

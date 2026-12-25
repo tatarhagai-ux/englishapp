@@ -6,12 +6,16 @@ import { ArrowRight, Check, ChevronDown, Info, NotebookPen } from "lucide-react"
 import clsx from "clsx";
 import { scenarioById } from "@/content/scenarios";
 import { learner, useLearner } from "@/lib/client/learner";
-import { openHomework } from "@/lib/learner/model";
+import { minutesOnDay, openHomework } from "@/lib/learner/model";
 import { usePrefs } from "@/lib/client/prefs";
 import { ownedStretchWords, planPosition, weekToReplay, wordUses, WORD_OWNED_USES } from "@/lib/learner/plan";
 import { speakingChecks } from "@/lib/learner/weekly";
+import { VoiceWave } from "./VoiceWave";
 import { PLAN } from "@/content/plan";
 import { dayKey } from "@/lib/game/streak";
+
+/** Three weeks fit the card's width and show a habit forming. */
+const WAVE_DAYS = 21;
 
 /**
  * Home's main card: where he is in the 12-week plan and the one thing to do today.
@@ -25,14 +29,18 @@ export function PlanToday({ ready, minutesToday, goal }: { ready: boolean; minut
   const scenario = next ? scenarioById(next.scenarioId) : undefined;
   const href = !ready ? "/setup" : next ? `/session/${next.scenarioId}?plan=${next.key}` : "/practice";
   const doneToday = pos.doneToday > 0;
+  const now = new Date();
+  const days = Array.from({ length: WAVE_DAYS }, (_, i) =>
+    minutesOnDay(state, dayKey(new Date(now.getTime() - (WAVE_DAYS - 1 - i) * 86_400_000))),
+  );
 
   return (
     <section aria-labelledby="today-title" className="space-y-3">
-      <div className="tile p-5">
+      <div className="hero p-5">
         <p className="text-sm text-dim">
           {next ? `Week ${pos.week.week} of 12 · ${pos.week.title}` : "12-week plan complete"}
         </p>
-        <h2 id="today-title" className="mt-1 text-2xl font-black leading-tight">
+        <h2 id="today-title" className="mt-1 text-4xl font-black leading-none tracking-tight">
           {doneToday && next ? "Today's done. Keep going?" : (scenario?.title ?? "You finished the plan")}
         </h2>
         <p className="mt-1 text-dim">
@@ -52,7 +60,7 @@ export function PlanToday({ ready, minutesToday, goal }: { ready: boolean; minut
                 aria-label={`Day ${i + 1}${d ? ", done" : current ? ", next" : ""}`}
                 className={clsx(
                   "grid size-8 place-items-center rounded-full text-sm font-black",
-                  d ? "bg-accent text-white" : current ? "border border-accent text-accent" : "bg-elev-2 text-dim",
+                  d ? "bg-on-accent text-accent-solid" : current ? "border-2 border-on-accent" : "bg-on-accent/15",
                 )}
               >
                 {d ? <Check className="size-4" strokeWidth={3} aria-hidden /> : i + 1}
@@ -66,34 +74,26 @@ export function PlanToday({ ready, minutesToday, goal }: { ready: boolean; minut
           {pos.week.focus}
         </p>
 
-        <div
-          className="mt-4 h-1.5 overflow-hidden rounded-full bg-elev-2"
-          role="progressbar"
-          aria-label="Minutes spoken today"
-          aria-valuemin={0}
-          aria-valuemax={goal}
-          aria-valuenow={minutesToday}
-        >
-          <div
-            className="h-full rounded-full bg-accent"
-            style={{ width: `${Math.min(1, minutesToday / goal) * 100}%` }}
-          />
-        </div>
+        <VoiceWave
+          className="mt-5"
+          label={`Your last ${WAVE_DAYS} days of speaking. Today: ${minutesToday} of ${goal} minutes.`}
+          bars={days.map((minutes, i) => ({
+            level: Math.sqrt(minutes / Math.max(4, ...days)),
+            strong: i === days.length - 1,
+          }))}
+        />
         <p className="mt-2 text-xs text-dim">
-          {pos.done} of {pos.total} plan days done
+          Your voice, last {WAVE_DAYS} days · {pos.done} of {pos.total} plan days done
         </p>
-      </div>
 
-      <Link
-        href={href}
-        className={clsx(
-          "btn-3d flex w-full items-center justify-center gap-2 py-4 text-lg",
-          doneToday ? "btn-ghost" : "btn-go",
-        )}
-      >
-        {!ready ? "Finish setup" : !next ? "Practice" : doneToday ? "Keep going" : "Start today"}
-        <ArrowRight className="size-5" aria-hidden />
-      </Link>
+        <Link
+          href={href}
+          className={clsx("btn-3d mt-5 flex w-full items-center justify-center gap-2 py-4 text-lg", "btn-go")}
+        >
+          {!ready ? "Finish setup" : !next ? "Practice" : doneToday ? "Keep going" : "Start today"}
+          <ArrowRight className="size-5" aria-hidden />
+        </Link>
+      </div>
 
       {!next && ready && <PlanComplete />}
 

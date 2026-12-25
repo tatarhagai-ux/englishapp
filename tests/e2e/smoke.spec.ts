@@ -122,9 +122,10 @@ test.describe("app shell", () => {
 test.describe("voice picker", () => {
   test("lists tutor voices and filters by gender", async ({ page }) => {
     await page.goto("/settings/voice");
-    await expect(page.getByRole("button", { name: /^Play / })).toHaveCount(8);
+    await page.getByRole("button", { name: "Always the same" }).click();
+    await expect(page.getByRole("button", { name: /^Play / })).toHaveCount(13);
     await page.getByRole("button", { name: "Female", exact: true }).click();
-    await expect(page.getByRole("button", { name: /^Play / })).toHaveCount(4);
+    await expect(page.getByRole("button", { name: /^Play / })).toHaveCount(7);
     await page.getByRole("button", { name: "Male", exact: true }).click();
     await expect(page.getByRole("button", { name: "Play Andrew" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Play Ava" })).toHaveCount(0);
@@ -132,6 +133,7 @@ test.describe("voice picker", () => {
 
   test("choosing a voice persists across reloads", async ({ page }) => {
     await page.goto("/settings/voice");
+    await page.getByRole("button", { name: "Always the same" }).click();
     const ryan = page.getByRole("listitem").filter({ hasText: "Ryan" });
     await ryan.getByRole("button", { name: "Choose" }).click();
     await expect(ryan.getByRole("button", { name: "Your tutor" })).toHaveAttribute("aria-pressed", "true");
@@ -141,6 +143,28 @@ test.describe("voice picker", () => {
     ).toBeVisible();
     await page.goto("/session/free-your-week");
     await expect(page.getByText("With Ryan, your tutor")).toBeVisible();
+  });
+
+  test("surprise me: another voice he likes in every conversation", async ({ page }) => {
+    await page.goto("/settings/voice");
+    const draw = page.getByRole("group", { name: "Voices in the draw" });
+    await expect(draw.getByRole("button", { name: "Only women" })).toHaveAttribute("aria-pressed", "true");
+    await draw.getByRole("button", { name: "Only men" }).click();
+    await page.getByRole("listitem").filter({ hasText: "Ryan" }).getByRole("button", { name: "In the draw" }).click();
+    await expect(draw).toContainText("5 in the draw");
+    let last = "";
+    for (let i = 0; i < 3; i++) {
+      await page.goto("/session/free-your-week");
+      const line = page.getByText(/^With (Andrew|Brian|Guy|Eric|Thomas), your tutor$/);
+      await expect(line).toBeVisible();
+      await expect(line).not.toHaveText(last || "-");
+      last = (await line.textContent())!;
+    }
+    await page.getByRole("button", { name: "Another voice" }).click();
+    await expect(page.getByText(/^With .+, your tutor$/)).not.toHaveText(last);
+    // A roleplay character keeps its own voice.
+    await page.goto("/session/interview-about-you");
+    await expect(page.getByRole("button", { name: "Another voice" })).toHaveCount(0);
   });
 
   test("without Azure, samples play with the browser's own voice", async ({ page }) => {
@@ -378,9 +402,11 @@ test("pronunciation: record yourself, then play it next to the tutor", async ({ 
   await expect(first.getByRole("button", { name: "Record again" })).toBeVisible();
 });
 
-test("android: the voice page has the steps for natural phone voices", async ({ page, isMobile }) => {
+test("android: when the phone's own voice is used, the steps to make it natural appear", async ({ page, isMobile }) => {
   test.skip(!isMobile, "The tip is for Android phones (the mobile project uses a Pixel).");
   await page.goto("/settings/voice");
+  await expect(page.getByRole("button", { name: /Voices sound robotic/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Play Ava" }).click();
   await page.getByRole("button", { name: /Voices sound robotic/ }).click();
   await expect(page.getByText("Speech Recognition and Synthesis from Google")).toBeVisible();
 });

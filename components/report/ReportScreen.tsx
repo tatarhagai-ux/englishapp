@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { VoiceWave } from "../VoiceWave";
+import type { Turn } from "@/lib/conversation/types";
 import Link from "next/link";
 import {
   Brain,
@@ -178,6 +180,8 @@ export function ReportScreen({ sessionId }: { sessionId: string }) {
         <h1 className="text-2xl font-black leading-tight">{scenario.title}</h1>
       </header>
 
+      {learnerTurns.length >= 4 && <ConversationWave turns={session.turns} />}
+
       {session.demo && (
         <p role="note" className="rounded-xl border border-xp/50 bg-xp/10 p-3 text-sm font-bold">
           Sample report from the demo. Once the AI key is connected, every fix and score here comes from what you
@@ -322,7 +326,7 @@ export function ReportScreen({ sessionId }: { sessionId: string }) {
             )}
             {report.level && report.level.confidence !== "low" && (
               <section className="tile flex items-center gap-4 p-4" aria-label="Speaking level in this conversation">
-                <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-accent text-xl font-black text-white">
+                <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-accent text-xl font-black text-on-accent">
                   {report.level.cefr}
                 </span>
                 <div>
@@ -438,6 +442,30 @@ export function ReportScreen({ sessionId }: { sessionId: string }) {
   );
 }
 
+/** The conversation as a sound wave: each bar is a turn, taller when more was said. */
+function ConversationWave({ turns }: { turns: Turn[] }) {
+  const words = turns.map((t) => t.text.split(/\s+/).filter(Boolean).length);
+  const longest = Math.max(...words, 1);
+  const total = words.reduce((a, b) => a + b, 0) || 1;
+  const mine = Math.round((words.reduce((a, w, i) => a + (turns[i].role === "learner" ? w : 0), 0) / total) * 100);
+  const last = turns.length - 48;
+  return (
+    <div className="space-y-2">
+      <VoiceWave
+        height={56}
+        label={`Your share of the talking: ${mine}%`}
+        bars={turns
+          .map((t, i) => ({ level: Math.sqrt(words[i] / longest), who: t.role === "learner" ? "me" : "them" }) as const)
+          .slice(Math.max(0, last))}
+      />
+      <p className="flex justify-between text-sm font-extrabold">
+        <span className="text-accent">You {mine}%</span>
+        <span className="text-accent-2">Them {100 - mine}%</span>
+      </p>
+    </div>
+  );
+}
+
 function Shell({ children }: { children: React.ReactNode }) {
   return <main className="mx-auto min-h-dvh max-w-xl space-y-5 px-4 py-6">{children}</main>;
 }
@@ -504,7 +532,7 @@ function BestSentence({ text, voiceId }: { text: string; voiceId: string }) {
         type="button"
         onClick={() => (playing ? player.stop() : void player.play("best", text, voiceId, 0.95))}
         aria-label={playing ? "Stop" : "Hear it in a native voice"}
-        className="grid size-10 shrink-0 place-items-center rounded-full bg-elev-2 hover:bg-accent hover:text-white"
+        className="grid size-10 shrink-0 place-items-center rounded-full bg-elev-2 hover:bg-accent hover:text-on-accent"
       >
         <Volume2 className="size-4" aria-hidden />
       </button>

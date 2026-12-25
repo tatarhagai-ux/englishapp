@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Check, ChevronDown, ChevronLeft, Loader2, Play, Smartphone, Square, Wrench } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, Loader2, Play, Smartphone, Square, Volume2, Wrench } from "lucide-react";
 import clsx from "clsx";
-import { VOICES, sampleLine, type Gender, type Voice } from "@/content/voices";
+import { TUTOR_VOICES, VOICES, sampleLine, type Gender, type Voice } from "@/content/voices";
 import { usePrefs } from "@/lib/client/prefs";
 import { deviceVoiceNames } from "@/lib/client/browser-speech";
 import { useClipPlayer, type TtsError } from "@/lib/client/tts";
+import { Segmented } from "@/components/Segmented";
 import { Avatar } from "@/components/Avatar";
 
 const RATES = [
@@ -40,6 +41,22 @@ export default function VoicePickerPage() {
     () => VOICES.filter((v) => v.tutorCandidate && (filter === "all" || v.gender === filter)),
     [filter],
   );
+  const mixing = prefs.voiceMode === "mix";
+  const mixIs = (g: Gender | "all") => {
+    const ids = TUTOR_VOICES.filter((v) => g === "all" || v.gender === g).map((v) => v.id);
+    return ids.length === prefs.voiceMix.length && ids.every((id) => prefs.voiceMix.includes(id));
+  };
+  function setMix(g: Gender | "all") {
+    setFilter("all");
+    setPrefs({ voiceMix: TUTOR_VOICES.filter((v) => g === "all" || v.gender === g).map((v) => v.id) });
+  }
+  function choose(v: Voice) {
+    if (!mixing) return setPrefs({ tutorVoiceId: v.id, tutorChosen: true });
+    const inMix = prefs.voiceMix.includes(v.id);
+    // The last one stays: a draw needs at least one voice.
+    if (inMix && prefs.voiceMix.length === 1) return;
+    setPrefs({ voiceMix: inMix ? prefs.voiceMix.filter((id) => id !== v.id) : [...prefs.voiceMix, v.id] });
+  }
   const characters = VOICES.filter((v) => !v.tutorCandidate);
 
   function toggle(v: Voice) {
@@ -60,9 +77,51 @@ export default function VoicePickerPage() {
         </Link>
         <div>
           <h1 className="text-2xl font-black tracking-tight">Your tutor&apos;s voice</h1>
-          <p className="text-sm text-dim">Listen to a few, then pick the one you&apos;d enjoy talking to every day.</p>
+          <p className="text-sm text-dim">
+            {mixing
+              ? "Each conversation draws one of the voices you like, never the same twice in a row."
+              : "Listen to a few, then pick the one you'd enjoy talking to every day."}
+          </p>
         </div>
       </header>
+
+      <Segmented
+        label="Who talks to you"
+        value={prefs.voiceMode}
+        onChange={(voiceMode) => setPrefs({ voiceMode })}
+        options={[
+          { value: "mix", label: "Surprise me" },
+          { value: "one", label: "Always the same" },
+        ]}
+      />
+
+      {mixing && (
+        <div role="group" aria-label="Voices in the draw" className="flex flex-wrap gap-2">
+          {(
+            [
+              ["female", "Only women"],
+              ["male", "Only men"],
+              ["all", "Everyone"],
+            ] as const
+          ).map(([g, label]) => (
+            <button
+              key={g}
+              type="button"
+              onClick={() => setMix(g)}
+              aria-pressed={mixIs(g)}
+              className={clsx(
+                "rounded-full border px-4 py-2 text-sm font-extrabold",
+                mixIs(g) ? "border-accent bg-accent text-on-accent" : "border-line text-dim hover:text-text",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+          <p className="w-full text-sm text-dim">
+            {prefs.voiceMix.length} in the draw. Tap a voice below to add it or take it out.
+          </p>
+        </div>
+      )}
 
       {player.error && (
         <div role="alert" className="card flex items-center gap-3 border-bad/40 p-4 text-sm">
@@ -75,32 +134,39 @@ export default function VoicePickerPage() {
         </div>
       )}
 
-      <AndroidVoiceTip />
-
-      {player.onDevice && (
-        <p role="status" className="text-sm text-dim">
-          Playing your browser&apos;s closest voice: the AI voice didn&apos;t answer or isn&apos;t connected.
-          Conversations still work.
+      {player.source && (
+        <p role="status" className="tile flex items-center gap-3 p-4 text-sm">
+          <Volume2
+            className={clsx("size-5 shrink-0", player.source === "ai" ? "text-good" : "text-warn")}
+            aria-hidden
+          />
+          {player.source === "ai"
+            ? "This is the AI voice. It works, and it's the one you hear in conversations."
+            : "This is your browser's closest voice: the AI voice didn't answer or isn't connected. Conversations still work."}
         </p>
       )}
 
+      {player.source === "device" && <AndroidVoiceTip />}
+
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="group" aria-label="Filter voices" className="flex rounded-full border border-line bg-elev p-1">
-          {FILTERS.map((f) => (
-            <button
-              key={f.value}
-              type="button"
-              onClick={() => setFilter(f.value)}
-              aria-pressed={filter === f.value}
-              className={clsx(
-                "rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
-                filter === f.value ? "bg-accent text-white" : "text-dim hover:text-text",
-              )}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
+        {!mixing && (
+          <div role="group" aria-label="Filter voices" className="flex rounded-full border border-line bg-elev p-1">
+            {FILTERS.map((f) => (
+              <button
+                key={f.value}
+                type="button"
+                onClick={() => setFilter(f.value)}
+                aria-pressed={filter === f.value}
+                className={clsx(
+                  "rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
+                  filter === f.value ? "bg-accent text-on-accent" : "text-dim hover:text-text",
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        )}
         <div role="group" aria-label="Sample speed" className="flex rounded-full border border-line bg-elev p-1">
           {RATES.map((r) => (
             <button
@@ -123,7 +189,7 @@ export default function VoicePickerPage() {
         {tutors.map((v) => {
           const key = `${v.id}:${rate}`;
           const st = player.state?.key === key ? player.state.status : null;
-          const selected = prefs.tutorVoiceId === v.id;
+          const selected = mixing ? prefs.voiceMix.includes(v.id) : prefs.tutorVoiceId === v.id;
           return (
             <li
               key={v.id}
@@ -144,7 +210,7 @@ export default function VoicePickerPage() {
                   type="button"
                   onClick={() => toggle(v)}
                   aria-label={st === "playing" ? `Stop ${v.displayName}` : `Play ${v.displayName}`}
-                  className="grid size-11 place-items-center rounded-full bg-elev-2 text-text transition-colors hover:bg-accent hover:text-white"
+                  className="grid size-11 place-items-center rounded-full bg-elev-2 text-text transition-colors hover:bg-accent hover:text-on-accent"
                 >
                   {st === "loading" ? (
                     <Loader2 className="size-5 animate-spin" />
@@ -157,17 +223,19 @@ export default function VoicePickerPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setPrefs({ tutorVoiceId: v.id, tutorChosen: true })}
+                onClick={() => choose(v)}
                 aria-pressed={selected}
                 className={clsx(
                   "btn-3d inline-flex items-center justify-center gap-1.5 py-2 text-sm",
-                  selected ? "btn-accent" : "btn-ghost text-dim hover:text-text",
+                  selected ? (mixing ? "btn-ghost text-accent" : "btn-accent") : "btn-ghost text-dim hover:text-text",
                 )}
               >
                 {selected ? (
                   <>
-                    <Check className="size-4" aria-hidden /> Your tutor
+                    <Check className="size-4" aria-hidden /> {mixing ? "In the draw" : "Your tutor"}
                   </>
+                ) : mixing ? (
+                  "Add to the draw"
                 ) : (
                   "Choose"
                 )}
@@ -182,7 +250,10 @@ export default function VoicePickerPage() {
           <h2 id="chars-title" className="font-semibold">
             Character voices
           </h2>
-          <p className="text-sm text-dim">You&apos;ll meet these accents in roleplays. Good listening practice.</p>
+          <p className="text-sm text-dim">
+            You&apos;ll meet these in roleplays. A character keeps its own voice, so your choice above is only for your
+            tutor.
+          </p>
         </div>
         <ul className="grid grid-cols-2 gap-3">
           {characters.map((v) => {

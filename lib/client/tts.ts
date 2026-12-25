@@ -62,8 +62,8 @@ export function useClipPlayer() {
   const abortRef = useRef<AbortController | null>(null);
   const [state, setState] = useState<PlayState>(null);
   const [error, setError] = useState<TtsError | null>(null);
-  /** The last clip came from the phone's own voice, not the AI one. */
-  const [onDevice, setOnDevice] = useState(false);
+  /** Where the last clip came from: the AI voice, or the phone's own. */
+  const [source, setSource] = useState<"ai" | "device" | null>(null);
 
   useEffect(() => {
     const urls = cache.current;
@@ -82,7 +82,7 @@ export function useClipPlayer() {
   }, []);
 
   const speakFree = useCallback(async (key: string, text: string, voiceId: string, rate: number) => {
-    setOnDevice(true);
+    setSource("device");
     setState({ key, status: "playing" });
     await speakInBrowser(text, voiceId, rate);
     setState((s) => (s?.key === key ? null : s));
@@ -115,7 +115,7 @@ export function useClipPlayer() {
         audio.src = url;
         audio.onended = () => setState(null);
         await audio.play();
-        setOnDevice(false);
+        setSource("ai");
         setState({ key, status: "playing" });
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") return;
@@ -126,7 +126,7 @@ export function useClipPlayer() {
     [stop, speakFree],
   );
 
-  return { play, stop, state, error, onDevice };
+  return { play, stop, state, error, source };
 }
 
 /**

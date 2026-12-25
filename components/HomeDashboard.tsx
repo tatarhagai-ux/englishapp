@@ -86,9 +86,9 @@ export function HomeDashboard({ ready }: { ready: boolean }) {
 
       {firstTime ? (
         <>
-          <section aria-labelledby="mission-title" className="tile p-5">
+          <section aria-labelledby="mission-title" className="hero p-5">
             <p className="text-xs font-extrabold">Start here</p>
-            <h2 id="mission-title" className="mt-1 text-2xl font-black leading-tight">
+            <h2 id="mission-title" className="mt-1 text-4xl font-black leading-none tracking-tight">
               Find your speaking level
             </h2>
             <p className="mt-1.5 font-bold">
@@ -110,7 +110,9 @@ export function HomeDashboard({ ready }: { ready: boolean }) {
           <CoachCard />
           {dueReviews > 0 && (
             <Link href="/review" className="tile flex items-center gap-3 p-4 hover:border-accent/60">
-              <Repeat2 className="size-5 text-accent" aria-hidden />
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-pop text-on-pop">
+                <Repeat2 className="size-5" aria-hidden />
+              </span>
               <span className="flex-1">
                 <span className="block font-extrabold">Quick review</span>
                 <span className="block text-sm text-dim">{dueReviews} due · 2 minutes, no conversation</span>
@@ -124,7 +126,9 @@ export function HomeDashboard({ ready }: { ready: boolean }) {
       {hydrated && lastReport?.report && (
         <div className="tile divide-y divide-line overflow-hidden">
           <Link href={`/report/${lastReport.id}`} className="flex items-center gap-3 p-4 hover:bg-elev-2">
-            <Target className="size-5 text-accent" aria-hidden />
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-2 text-bg">
+              <Target className="size-5" aria-hidden />
+            </span>
             <span className="flex-1">
               <span className="block font-extrabold">Last report</span>
               <span className="block text-sm text-dim">

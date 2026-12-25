@@ -63,7 +63,7 @@ export function LessonSummary({
         </h2>
         {total !== null && (
           <p className="text-sm text-dim">
-            <span className="text-lg font-black text-text" aria-label={`Score ${total} out of 100`}>
+            <span className="text-4xl font-black text-xp" aria-label={`Score ${total} out of 100`}>
               {total}
             </span>
             /100
@@ -77,9 +77,9 @@ export function LessonSummary({
       </div>
 
       {focus && (
-        <div className="tile space-y-3 border-accent/50 p-4">
+        <div className="hero space-y-3 p-5">
           <p className="text-sm font-bold text-accent">The one thing to work on</p>
-          <p className="text-lg font-extrabold leading-snug">{focus.point_en}</p>
+          <p className="text-2xl font-black leading-tight">{focus.point_en}</p>
           {focus.said && focus.better && (
             <div className="space-y-1 text-sm">
               <p className="text-dim">You said: “{focus.said}”</p>
