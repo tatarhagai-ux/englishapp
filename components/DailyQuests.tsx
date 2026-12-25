@@ -35,7 +35,7 @@ export function DailyQuests({ today, goal }: { today: string; goal: number }) {
         </span>
       </div>
       <ul className="space-y-2.5">
-        {quests.map((q) => {
+        {quests.map((q, i) => {
           const Icon = ICONS[q.id];
           const done = q.done >= q.target;
           return (
@@ -44,7 +44,9 @@ export function DailyQuests({ today, goal }: { today: string; goal: number }) {
                 <span
                   className={clsx(
                     "grid size-9 shrink-0 place-items-center rounded-xl",
-                    done ? "bg-go/15 text-go" : "bg-accent-soft text-accent",
+                    done
+                      ? "bg-go text-go-ink"
+                      : ["bg-accent text-on-accent", "bg-accent-2 text-bg", "bg-pop text-on-pop"][i % 3],
                   )}
                 >
                   {done ? <CheckCircle2 className="size-5" aria-hidden /> : <Icon className="size-5" aria-hidden />}

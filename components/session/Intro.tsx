@@ -16,6 +16,8 @@ interface Props {
   scenario: Scenario;
   voice: Voice;
   isTutor: boolean;
+  /** Draw another tutor voice from his mix. */
+  onSwapVoice?: () => void;
   mode: "voice" | "quiet";
   onMode: (m: "voice" | "quiet") => void;
   onStart: () => void;
@@ -42,6 +44,7 @@ export function Intro({
   scenario,
   voice,
   isTutor,
+  onSwapVoice,
   mode,
   onMode,
   onStart,
@@ -87,6 +90,15 @@ export function Intro({
           <p className="text-sm font-bold text-dim">
             {isTutor ? `With ${voice.displayName}, your tutor` : `${speaker} · ${voice.accent} accent`}
           </p>
+          {onSwapVoice && (
+            <button
+              type="button"
+              onClick={onSwapVoice}
+              className="tap mt-1 inline-flex items-center gap-1 text-sm font-extrabold text-accent"
+            >
+              <Shuffle className="size-3.5" aria-hidden /> Another voice
+            </button>
+          )}
         </div>
       </header>
 

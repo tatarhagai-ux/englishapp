@@ -70,7 +70,7 @@ export function Transcript({ turns, speakerName, pendingTutor, partial, hideTuto
               lang={t.input === "stuck" ? "he" : "en"}
               className={clsx(
                 "rounded-2xl rounded-br-md px-3.5 py-2.5 leading-relaxed",
-                t.input === "stuck" ? "bg-warn/20 text-text" : "bg-accent text-white",
+                t.input === "stuck" ? "bg-warn/20 text-text" : "bg-accent text-on-accent",
               )}
             >
               {t.text}
@@ -116,7 +116,7 @@ export function Transcript({ turns, speakerName, pendingTutor, partial, hideTuto
       {partial && (
         <p
           dir="auto"
-          className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-accent/40 px-3.5 py-2.5 italic text-white"
+          className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-accent/20 px-3.5 py-2.5 italic text-text"
         >
           {partial}
         </p>

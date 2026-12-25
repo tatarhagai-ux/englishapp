@@ -5,88 +5,99 @@
  * phone in a dim office), with a light variant for bright daylight use.
  */
 :root {
-  --bg: #0f1012;
-  --bg-elev: #17181b;
-  --bg-elev-2: #222327;
-  --line: #2e3036;
-  --text: #f1f1ef;
-  --text-dim: #aeb0b6;
-  --text-faint: #92959d;
-  /* Deep enough that white text on it reads well. */
-  --accent: #4467d8;
-  /* Accent as text on dark surfaces: lighter, so small links stay readable. */
-  --accent-ink: #9db3ff;
-  --xp-ink: #e3bb6b;
-  --accent-2-ink: #9db3ff;
-  --accent-2: #7f9bf5;
-  --accent-soft: rgba(110, 140, 245, 0.14);
-  --good: #7cc79a;
-  --warn: #e3bb6b;
-  --bad: #f08a8a;
-  --ring: rgba(125, 155, 250, 0.65);
+  --bg: #0f120b;
+  --bg-elev: #1a1f13;
+  --bg-elev-2: #262d1c;
+  --line: #343d27;
+  --text: #f6f9ee;
+  --text-dim: #b9c1a8;
+  --text-faint: #9fa88d;
+  /*
+   * Every voice has a color. His is electric lime (accent) and the other side's is
+   * light violet (accent-2), in the bubbles, the live wave and the wave in the summary.
+   */
+  --accent: #c6f432;
+  --on-accent: #151d00;
+  --pop: #eef5d8;
+  --on-pop: #1a2205;
+  --accent-ink: #c6f432;
+  --xp-ink: #ffd58a;
+  --accent-2-ink: #c3a6ff;
+  --accent-2: #c3a6ff;
+  --accent-soft: rgba(198, 244, 50, 0.12);
+  --good: #7fe3b0;
+  --warn: #ffd58a;
+  --bad: #ff8f9f;
+  --ring: rgba(198, 244, 50, 0.7);
   /* Status colors: done, saved, streak. */
-  --accent-deep: #2f4ba8;
-  --go: #4da274;
-  --go-deep: #3a7d59;
-  --go-ink: #08170f;
-  --xp: #d9a94e;
-  --streak: #e0a15a;
+  --accent-deep: #93b81c;
+  --go: #7fe3b0;
+  --go-deep: #4fae80;
+  --go-ink: #0a2114;
+  --xp: #ffd58a;
+  --streak: #ffa466;
   color-scheme: dark;
 }
 
 /* Light: chosen in Settings, or "Auto" on a phone set to light. */
 :root[data-theme="light"] {
-  --bg: #f7f6f3;
+  --bg: #f6f8ef;
   --bg-elev: #ffffff;
-  --bg-elev-2: #efeeea;
-  --line: #dddbd5;
-  --text: #1b1c1f;
-  --text-dim: #54565d;
-  --text-faint: #64666d;
-  --accent: #3557c4;
-  --accent-ink: #3557c4;
-  --xp-ink: #7a5600;
-  --accent-2-ink: #3557c4;
-  --accent-2: #5f7fe0;
-  --accent-soft: rgba(53, 87, 196, 0.09);
-  --good: #1f6f45;
-  --warn: #7a5600;
-  --bad: #b3363f;
-  --ring: rgba(53, 87, 196, 0.5);
-  --accent-deep: #26419a;
-  --go: #3f9468;
-  --go-deep: #2f7350;
-  --go-ink: #04150c;
-  --xp: #c08f2c;
-  --streak: #9a5a10;
+  --bg-elev-2: #e9eedb;
+  --line: #d5dcc2;
+  --text: #1a2010;
+  --text-dim: #4c543d;
+  --text-faint: #5a624a;
+  --accent: #4a6200;
+  --on-accent: #ffffff;
+  --pop: #2e3a1a;
+  --on-pop: #ffffff;
+  --accent-ink: #465d00;
+  --xp-ink: #7a5200;
+  --accent-2-ink: #6a3fc4;
+  --accent-2: #6a3fc4;
+  --accent-soft: rgba(74, 98, 0, 0.09);
+  --good: #11694a;
+  --warn: #7a5200;
+  --bad: #a8234a;
+  --ring: rgba(74, 98, 0, 0.55);
+  --accent-deep: #384a00;
+  --go: #11694a;
+  --go-deep: #0c4f37;
+  --go-ink: #ffffff;
+  --xp: #c98a12;
+  --streak: #9c430a;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
-    --bg: #f7f6f3;
+    --bg: #f6f8ef;
     --bg-elev: #ffffff;
-    --bg-elev-2: #efeeea;
-    --line: #dddbd5;
-    --text: #1b1c1f;
-    --text-dim: #54565d;
-    --text-faint: #64666d;
-    --accent: #3557c4;
-    --accent-ink: #3557c4;
-    --xp-ink: #7a5600;
-    --accent-2-ink: #3557c4;
-    --accent-2: #5f7fe0;
-    --accent-soft: rgba(53, 87, 196, 0.09);
-    --good: #1f6f45;
-    --warn: #7a5600;
-    --bad: #b3363f;
-    --ring: rgba(53, 87, 196, 0.5);
-    --accent-deep: #26419a;
-    --go: #3f9468;
-    --go-deep: #2f7350;
-    --go-ink: #04150c;
-    --xp: #c08f2c;
-    --streak: #9a5a10;
+    --bg-elev-2: #e9eedb;
+    --line: #d5dcc2;
+    --text: #1a2010;
+    --text-dim: #4c543d;
+    --text-faint: #5a624a;
+    --accent: #4a6200;
+    --on-accent: #ffffff;
+    --pop: #2e3a1a;
+    --on-pop: #ffffff;
+    --accent-ink: #465d00;
+    --xp-ink: #7a5200;
+    --accent-2-ink: #6a3fc4;
+    --accent-2: #6a3fc4;
+    --accent-soft: rgba(74, 98, 0, 0.09);
+    --good: #11694a;
+    --warn: #7a5200;
+    --bad: #a8234a;
+    --ring: rgba(74, 98, 0, 0.55);
+    --accent-deep: #384a00;
+    --go: #11694a;
+    --go-deep: #0c4f37;
+    --go-ink: #ffffff;
+    --xp: #c98a12;
+    --streak: #9c430a;
     color-scheme: light;
   }
 }
@@ -100,6 +111,9 @@
   --color-dim: var(--text-dim);
   --color-faint: var(--text-faint);
   --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-pop: var(--pop);
+  --color-on-pop: var(--on-pop);
   --color-accent-2: var(--accent-2);
   --color-accent-soft: var(--accent-soft);
   --color-good: var(--good);
@@ -113,8 +127,8 @@
   --color-streak: var(--streak);
   /* The markup asks for heavy weights in many places; these keep every screen calm. */
   --font-weight-bold: 500;
-  --font-weight-extrabold: 600;
-  --font-weight-black: 650;
+  --font-weight-extrabold: 650;
+  --font-weight-black: 780;
   --font-sans: var(--font-geist-sans), system-ui, "Segoe UI", Arial, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
@@ -163,7 +177,7 @@ body {
     color: transparent;
   }
 
-  /* Flat buttons: one strong neutral action per screen, quiet outlines for the rest. */
+  /* Flat buttons: one strong action per screen, quiet outlines for the rest. */
   .btn-3d {
     position: relative;
     border-radius: 0.75rem;
@@ -180,12 +194,18 @@ body {
     opacity: 0.92;
   }
   .btn-go {
-    background: var(--text);
-    color: var(--bg);
+    background: var(--accent);
+    color: var(--on-accent);
   }
   .btn-accent {
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
+  }
+  /* Recording right now. */
+  .btn-pop {
+    background: var(--pop);
+    color: var(--on-pop);
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent);
   }
   .btn-ghost {
     background: var(--bg-elev);
@@ -204,6 +224,27 @@ body {
     content: "";
     position: absolute;
     inset: -10px -6px;
+  }
+
+  /*
+   * The one filled card on a screen. It re-points the tokens, so links, dim text, bars and
+   * buttons inside it all turn into dark ink on the color without their own classes.
+   */
+  .hero {
+    background: var(--accent);
+    color: var(--on-accent);
+    /* Shaped like his own speech bubble. */
+    border-radius: 1.75rem 1.75rem 0.4rem 1.75rem;
+    --hero: var(--accent);
+    --text: var(--on-accent);
+    --text-dim: color-mix(in srgb, var(--on-accent) 88%, var(--hero));
+    --text-faint: var(--text-dim);
+    --good: var(--on-accent);
+    --accent-ink: var(--on-accent);
+  }
+  .hero .btn-go {
+    background: var(--on-accent);
+    color: var(--hero);
   }
 
   .tile {
@@ -232,6 +273,10 @@ body {
 }
 .text-xp {
   color: var(--xp-ink);
+}
+/* The fill color itself as text, on the dark ink inside a filled card. */
+.text-accent-solid {
+  color: var(--accent);
 }
 .text-accent-2 {
   color: var(--accent-2-ink);

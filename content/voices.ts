@@ -111,6 +111,61 @@ export const VOICES: readonly Voice[] = [
     tutorCandidate: true,
   },
   {
+    id: "aria",
+    azureName: "en-US-AriaNeural",
+    kokoro: "af_nova",
+    locale: "en-US",
+    displayName: "Aria",
+    gender: "female",
+    accent: "American",
+    vibe: "Confident and lively",
+    tutorCandidate: true,
+  },
+  {
+    id: "michelle",
+    azureName: "en-US-MichelleNeural",
+    kokoro: "af_aoede",
+    locale: "en-US",
+    displayName: "Michelle",
+    gender: "female",
+    accent: "American",
+    vibe: "Soft and relaxed",
+    tutorCandidate: true,
+  },
+  {
+    id: "libby",
+    azureName: "en-GB-LibbyNeural",
+    kokoro: "bf_alice",
+    locale: "en-GB",
+    displayName: "Libby",
+    gender: "female",
+    accent: "British",
+    vibe: "Light and cheerful",
+    tutorCandidate: true,
+  },
+  {
+    id: "eric",
+    azureName: "en-US-EricNeural",
+    kokoro: "am_eric",
+    locale: "en-US",
+    displayName: "Eric",
+    gender: "male",
+    accent: "American",
+    vibe: "Low and steady",
+    tutorCandidate: true,
+  },
+  {
+    id: "thomas",
+    azureName: "en-GB-ThomasNeural",
+    kokoro: "bm_daniel",
+    locale: "en-GB",
+    displayName: "Thomas",
+    gender: "male",
+    accent: "British",
+    vibe: "Crisp and friendly",
+    tutorCandidate: true,
+  },
+  {
     id: "natasha",
     azureName: "en-AU-NatashaNeural",
     kokoro: "bf_isabella",
@@ -165,4 +220,20 @@ export function voiceById(id: string): Voice | undefined {
 /** A short line that shows off how a voice handles natural, slightly fast speech. */
 export function sampleLine(voice: Voice): string {
   return `Hey, I'm ${voice.displayName}. I'd love to help you get more comfortable speaking English. So, how's your day going so far?`;
+}
+
+export const TUTOR_VOICES: readonly Voice[] = VOICES.filter((v) => v.tutorCandidate);
+
+/** The mix to start from: every tutor voice of the same gender as the one he uses now. */
+export function defaultMix(voiceId: string): string[] {
+  const gender = voiceById(voiceId)?.gender ?? "female";
+  return TUTOR_VOICES.filter((v) => v.gender === gender).map((v) => v.id);
+}
+
+/** A voice for the next conversation, from his mix and different from the last one. */
+export function drawVoice(mix: readonly string[], last: string, random: () => number = Math.random): string {
+  const pool = TUTOR_VOICES.filter((v) => mix.includes(v.id)).map((v) => v.id);
+  const others = pool.filter((id) => id !== last);
+  const from = others.length ? others : pool;
+  return from[Math.floor(random() * from.length)] ?? last;
 }

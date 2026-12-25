@@ -21,7 +21,7 @@ export function Segmented<T extends string | number>({ label, value, options, on
           aria-pressed={value === o.value}
           className={clsx(
             "flex-1 rounded-xl px-2 py-2 text-sm font-extrabold transition-colors",
-            value === o.value ? "bg-accent text-white" : "text-dim hover:text-text",
+            value === o.value ? "bg-accent text-on-accent" : "text-dim hover:text-text",
           )}
         >
           {o.label}

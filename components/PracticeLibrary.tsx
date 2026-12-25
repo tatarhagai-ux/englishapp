@@ -70,7 +70,7 @@ const TRACKS: readonly Track[] = [
     builds: "The classic questions with a clear structure, then a full 15-minute mock.",
     icon: Briefcase,
     categories: ["interview"],
-    tone: { text: "text-accent", soft: "bg-accent/15", solid: "bg-accent", ink: "text-white" },
+    tone: { text: "text-accent", soft: "bg-accent/15", solid: "bg-accent", ink: "text-on-accent" },
   },
   {
     id: "work",
@@ -173,14 +173,22 @@ export function PracticeLibrary() {
 
       <SkillGroup title="Speak">
         <SkillTile
+          tone="accent"
           href="/say"
           icon={Languages}
           title="Say it in English"
           detail={sayMisses > 0 ? `${sayMisses} to say again` : "See Hebrew, say it in English · 3 min"}
           badge={sayMisses}
         />
-        <SkillTile href="/talk" icon={Timer} title="One-minute talk" detail="Talk for a minute on a topic · 3 min" />
         <SkillTile
+          tone="accent"
+          href="/talk"
+          icon={Timer}
+          title="One-minute talk"
+          detail="Talk for a minute on a topic · 3 min"
+        />
+        <SkillTile
+          tone="accent"
           href="/pronounce"
           icon={AudioLines}
           title="Pronunciation"
@@ -190,6 +198,7 @@ export function PracticeLibrary() {
 
       <SkillGroup title="Words and listening">
         <SkillTile
+          tone="violet"
           href="/words"
           icon={Layers}
           title="Word cards"
@@ -197,23 +206,38 @@ export function PracticeLibrary() {
           badge={cardsDue}
         />
         <SkillTile
+          tone="violet"
           href="/listen#stories"
           icon={BookOpenText}
           title="Stories"
           detail={storiesNew > 0 ? `Listen, answer 3 questions · ${storiesNew} new` : "Replay to beat your best"}
         />
-        <SkillTile href="/read" icon={BookOpen} title="Short reads" detail="Read, tap a phrase for help · 4 min" />
         <SkillTile
+          tone="violet"
+          href="/read"
+          icon={BookOpen}
+          title="Short reads"
+          detail="Read, tap a phrase for help · 4 min"
+        />
+        <SkillTile
+          tone="violet"
           href="/listen"
           icon={Headphones}
           title="Listening gym"
           detail="Write what you hear, then repeat it · 3 min"
         />
-        <SkillTile href="/phrases" icon={BookMarked} title="Phrase bank" detail="Everything you saved, to review" />
+        <SkillTile
+          tone="violet"
+          href="/phrases"
+          icon={BookMarked}
+          title="Phrase bank"
+          detail="Everything you saved, to review"
+        />
       </SkillGroup>
 
       <SkillGroup title="Fix your mistakes">
         <SkillTile
+          tone="pink"
           href="/review"
           icon={RotateCcw}
           title="Quick review"
@@ -221,6 +245,7 @@ export function PracticeLibrary() {
           badge={due}
         />
         <SkillTile
+          tone="pink"
           href="/mistakes"
           icon={Wrench}
           title="Your mistakes"
@@ -308,7 +333,7 @@ function Suggested({ state }: { state: ReturnType<typeof useLearner> }) {
   const s = list[i % list.length];
   if (!s) return null;
   return (
-    <section aria-labelledby="suggested-title" className="rounded-3xl bg-accent p-5 text-white">
+    <section aria-labelledby="suggested-title" className="hero p-5">
       <p id="suggested-title" className="flex items-center gap-1.5 text-xs font-extrabold">
         <Sparkles className="size-4" aria-hidden /> Suggested for you
       </p>
@@ -345,13 +370,21 @@ function SkillGroup({ title, children }: { title: string; children: React.ReactN
   );
 }
 
+const TILE_TONE = {
+  accent: "bg-accent text-on-accent",
+  violet: "bg-accent-2 text-bg",
+  pink: "bg-pop text-on-pop",
+};
+
 function SkillTile({
+  tone,
   href,
   icon: Icon,
   title,
   detail,
   badge = 0,
 }: {
+  tone: keyof typeof TILE_TONE;
   href: string;
   icon: LucideIcon;
   title: string;
@@ -361,10 +394,10 @@ function SkillTile({
 }) {
   return (
     <Link href={href} className="tile flex flex-col gap-2 p-3.5 transition-colors hover:border-accent/60">
-      <span className="relative grid size-9 place-items-center rounded-xl bg-accent-soft text-accent">
+      <span className={clsx("relative grid size-10 place-items-center rounded-xl", TILE_TONE[tone])}>
         <Icon className="size-5" aria-hidden />
         {badge > 0 && (
-          <span className="absolute -right-1.5 -top-1.5 grid min-w-5 place-items-center rounded-full bg-streak px-1 text-[11px] font-black text-white">
+          <span className="absolute -right-1.5 -top-1.5 grid min-w-5 place-items-center rounded-full bg-xp px-1 ring-2 ring-elev text-[11px] font-black text-go-ink">
             {badge}
           </span>
         )}

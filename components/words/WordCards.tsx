@@ -101,7 +101,7 @@ export function WordCards() {
         </section>
       )}
 
-      <section className="rounded-3xl bg-accent p-5 text-white">
+      <section className="hero p-5">
         <p className="text-xs font-extrabold">Today</p>
         <p className="mt-1 text-2xl font-black">
           {all.due.length} to review · {all.fresh.length} new
@@ -250,7 +250,7 @@ function PackRow({
           type="button"
           onClick={onAdd}
           aria-label={`Add ${deck.title}`}
-          className="btn-3d btn-accent flex shrink-0 items-center gap-1 px-3 py-2 text-sm"
+          className="btn-3d btn-ghost text-accent flex shrink-0 items-center gap-1 px-3 py-2 text-sm"
         >
           <Plus className="size-4" aria-hidden /> Add
         </button>
@@ -365,7 +365,7 @@ function Study({ queue: initial, onDone }: { queue: PhraseRecord[]; onDone: (n: 
               type="button"
               onClick={hear}
               aria-label={`Hear "${card.text}"`}
-              className="grid size-11 place-items-center rounded-full bg-elev-2 hover:bg-accent hover:text-white"
+              className="grid size-11 place-items-center rounded-full bg-elev-2 hover:bg-accent hover:text-on-accent"
             >
               <Volume2 className="size-5" aria-hidden />
             </button>

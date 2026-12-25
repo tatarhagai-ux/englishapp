@@ -1,14 +1,18 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
-import { DEFAULT_TUTOR_VOICE_ID } from "@/content/voices";
+import { DEFAULT_TUTOR_VOICE_ID, defaultMix } from "@/content/voices";
 
 /**
  * Per-device preferences. They live in localStorage until the Supabase profile exists,
  * then sync there. Reads are wrapped because storage can throw in private mode.
  */
 export interface Prefs {
+  /** The tutor's voice right now; in "mix" mode each new conversation draws another. */
   tutorVoiceId: string;
+  voiceMode: "mix" | "one";
+  /** The voices he likes: the draw only picks from these. */
+  voiceMix: string[];
   /** True once Hagai has actively picked a tutor voice. */
   tutorChosen: boolean;
   speechRate: number;
@@ -41,6 +45,8 @@ export interface Prefs {
 const KEY = "sw_prefs_v1";
 const DEFAULTS: Prefs = {
   tutorVoiceId: DEFAULT_TUTOR_VOICE_ID,
+  voiceMode: "mix",
+  voiceMix: defaultMix(DEFAULT_TUTOR_VOICE_ID),
   tutorChosen: false,
   speechRate: 1,
   dailyGoalMinutes: 12,
@@ -52,7 +58,7 @@ const DEFAULTS: Prefs = {
   voiceTipSeen: false,
   accurateSpeech: true,
   checkBeforeSend: false,
-  revision: 2,
+  revision: 3,
 };
 
 const listeners = new Set<() => void>();
@@ -66,7 +72,8 @@ function load(): Prefs {
     // Older versions saved every setting, defaults included, so a changed default has to be
     // applied once by hand. After that the choice in Settings is his.
     if ((saved.revision ?? 1) < 2) saved.accurateSpeech = true;
-    return { ...DEFAULTS, ...saved, revision: 2 };
+    if ((saved.revision ?? 1) < 3) saved.voiceMix = defaultMix(saved.tutorVoiceId ?? DEFAULT_TUTOR_VOICE_ID);
+    return { ...DEFAULTS, ...saved, revision: 3 };
   } catch {
     return DEFAULTS;
   }

@@ -183,7 +183,7 @@ export function Reader({ reading }: { reading: Reading }) {
           type="button"
           onClick={() => void readAloud()}
           aria-label={reading_ !== null ? "Stop reading aloud" : "Listen while you read"}
-          className="grid size-11 shrink-0 place-items-center rounded-full bg-elev-2 hover:bg-accent hover:text-white"
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-elev-2 hover:bg-accent hover:text-on-accent"
         >
           {reading_ !== null ? <Square className="size-4 fill-current" /> : <Volume2 className="size-5" />}
         </button>
@@ -249,7 +249,7 @@ export function Reader({ reading }: { reading: Reading }) {
               type="button"
               onClick={() => void player.play(`read:${open.text}`, open.text, prefs.tutorVoiceId, 0.95)}
               aria-label={`Hear "${open.text}"`}
-              className="grid size-10 place-items-center rounded-full bg-elev-2 hover:bg-accent hover:text-white"
+              className="grid size-10 place-items-center rounded-full bg-elev-2 hover:bg-accent hover:text-on-accent"
             >
               <Volume2 className="size-4" aria-hidden />
             </button>

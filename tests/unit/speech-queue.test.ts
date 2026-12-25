@@ -22,7 +22,7 @@ describe("SpeechQueue with the device voice", () => {
     const { SpeechQueue } = await import("@/lib/client/speech");
     let rate = 1;
     const idle = vi.fn();
-    const q = new SpeechQueue({ voiceId: "ava", getRate: () => rate, onIdle: idle });
+    const q = new SpeechQueue({ getVoiceId: () => "ava", getRate: () => rate, onIdle: idle });
     q.speak("Say that again, slowly.", 0.75);
     rate = 1; // the caller's normal rate stays as it was
     q.speak("And this one at the normal speed.");

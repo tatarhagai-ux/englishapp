@@ -146,7 +146,7 @@ export function MistakeLesson({ mistakeKey }: { mistakeKey: string }) {
                   type="button"
                   onClick={() => void player.play(`mk:${s.better}`, s.better, prefs.tutorVoiceId, 0.95)}
                   aria-label={`Hear "${s.better}"`}
-                  className="grid size-10 shrink-0 place-items-center rounded-full bg-elev-2 hover:bg-accent hover:text-white"
+                  className="grid size-10 shrink-0 place-items-center rounded-full bg-elev-2 hover:bg-accent hover:text-on-accent"
                 >
                   <Volume2 className="size-4" aria-hidden />
                 </button>

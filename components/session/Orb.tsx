@@ -11,35 +11,35 @@ const LABEL: Record<OrbState, string> = {
   speaking: "Speaking…",
 };
 
-/** A small animated presence: breathes while listening, pulses while the other side talks. */
+const BARS = [0.35, 0.7, 1, 0.6, 0.3];
+
+/** A small live wave: in his color while he talks, in the other side's color while they do. */
 export function Orb({ state, size = 72, showLabel = true }: { state: OrbState; size?: number; showLabel?: boolean }) {
   const reduce = useReducedMotion();
-  const animate =
-    reduce || state === "idle"
-      ? { scale: 1 }
-      : state === "speaking"
-        ? { scale: [1, 1.12, 0.96, 1.08, 1] }
-        : state === "listening"
-          ? { scale: [1, 1.05, 1] }
-          : { scale: [1, 0.85, 1] };
+  const moving = !reduce && state !== "idle";
+  const color = state === "listening" ? "var(--accent)" : state === "idle" ? "var(--text-faint)" : "var(--accent-2)";
   return (
     <div className="flex flex-col items-center gap-2" role="status" aria-label={LABEL[state]}>
-      <motion.div
-        aria-hidden
-        className="rounded-full"
-        style={{
-          width: size,
-          height: size,
-          background: state === "listening" ? "var(--go)" : state === "idle" ? "var(--line)" : "var(--accent)",
-          boxShadow: state === "idle" ? "none" : "0 0 0 4px var(--accent-soft)",
-        }}
-        animate={animate}
-        transition={{
-          duration: state === "thinking" ? 2 : 1.4,
-          repeat: state === "idle" ? 0 : Infinity,
-          ease: "easeInOut",
-        }}
-      />
+      <div aria-hidden className="flex items-center justify-center gap-[9%]" style={{ width: size, height: size }}>
+        {BARS.map((h, i) => (
+          <motion.span
+            key={i}
+            className="h-full flex-1 rounded-full"
+            style={{ background: color }}
+            initial={false}
+            animate={
+              moving
+                ? { scaleY: state === "thinking" ? [0.18, 0.4, 0.18] : [h * 0.4, h, h * 0.55, h * 0.9, h * 0.4] }
+                : { scaleY: state === "idle" ? 0.18 : h }
+            }
+            transition={
+              moving
+                ? { duration: state === "thinking" ? 1.2 : 0.9, repeat: Infinity, ease: "easeInOut", delay: i * 0.1 }
+                : { duration: 0.2 }
+            }
+          />
+        ))}
+      </div>
       {showLabel && <span className="text-xs font-extrabold text-dim">{LABEL[state]}</span>}
     </div>
   );

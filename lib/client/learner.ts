@@ -123,7 +123,7 @@ export const learner = {
     opener: string,
     demo = false,
     planDay?: string,
-    extras: { challenge?: string; format?: string; topic?: string } = {},
+    extras: { challenge?: string; format?: string; topic?: string; tutorVoiceId?: string } = {},
   ): string {
     const now = new Date();
     const id = `${now.getTime().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;

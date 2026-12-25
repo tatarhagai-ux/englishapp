@@ -85,7 +85,7 @@ export function LearnWords({
             type="button"
             onClick={() => void player.play(`learn:${word.text}`, word.text, prefs.tutorVoiceId, 0.9)}
             aria-label={`Hear "${word.text}"`}
-            className="grid size-11 place-items-center rounded-full bg-elev-2 hover:bg-accent hover:text-white"
+            className="grid size-11 place-items-center rounded-full bg-elev-2 hover:bg-accent hover:text-on-accent"
           >
             <Volume2 className="size-5" aria-hidden />
           </button>

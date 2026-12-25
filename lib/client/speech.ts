@@ -618,7 +618,7 @@ export class SpeechQueue {
 
   constructor(
     private readonly opts: {
-      voiceId: string;
+      getVoiceId: () => string;
       getRate: () => number;
       onStart?: () => void;
       /** The first sound of a sentence is about to play (onStart fires while it still loads). */
@@ -639,7 +639,7 @@ export class SpeechQueue {
     if (!clean) return;
     const audio: Promise<Blob | "browser" | null> = deviceVoiceActive()
       ? Promise.resolve("browser")
-      : fetchSpeech(clean, this.opts.voiceId, rate ?? this.opts.getRate()).then(
+      : fetchSpeech(clean, this.opts.getVoiceId(), rate ?? this.opts.getRate()).then(
           (blob) => {
             this.opts.onChars?.(clean.length);
             return blob;
@@ -664,7 +664,7 @@ export class SpeechQueue {
       if (!blob || gen !== this.generation) continue;
       this.opts.onSound?.();
       if (blob === "browser") {
-        await speakInBrowser(next.text, this.opts.voiceId, next.rate ?? this.opts.getRate()).catch((err) =>
+        await speakInBrowser(next.text, this.opts.getVoiceId(), next.rate ?? this.opts.getRate()).catch((err) =>
           this.opts.onError?.(err),
         );
         continue;

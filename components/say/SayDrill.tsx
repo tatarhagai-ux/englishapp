@@ -80,7 +80,7 @@ export function SayList() {
           href={`/say/${SAY_MISSES_ID}`}
           className="tile flex items-center gap-3 border-accent/50 p-4 transition-colors hover:border-accent"
         >
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-white">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-on-accent">
             <RotateCcw className="size-5" aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
@@ -443,7 +443,7 @@ export function SayDrill({ set, onRestart }: { set: SaySet; onRestart?: () => vo
                 type="button"
                 onClick={() => hear(answer)}
                 aria-label={`Hear "${answer}"`}
-                className="grid size-10 shrink-0 place-items-center rounded-full bg-elev hover:bg-accent hover:text-white"
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-elev hover:bg-accent hover:text-on-accent"
               >
                 <Volume2 className="size-4" aria-hidden />
               </button>

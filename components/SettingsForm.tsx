@@ -54,9 +54,17 @@ export function SettingsForm({ budgetUsd }: { budgetUsd: number }) {
         >
           {voice && <Avatar name={voice.displayName} size={40} />}
           <span className="flex-1">
-            <span className="block font-extrabold">Voice: {voice?.displayName ?? "Not chosen"}</span>
+            <span className="block font-extrabold">
+              {prefs.voiceMode === "mix"
+                ? "Voices: a different one each time"
+                : `Voice: ${voice?.displayName ?? "Not chosen"}`}
+            </span>
             <span className="block text-sm text-dim">
-              {voice ? `${voice.accent} · ${voice.vibe}` : "Pick from 8 voices"}
+              {prefs.voiceMode === "mix"
+                ? `Drawn from the ${prefs.voiceMix.length} you like`
+                : voice
+                  ? `${voice.accent} · ${voice.vibe}`
+                  : "Pick a voice"}
             </span>
           </span>
           <ChevronRight className="size-5 text-faint" aria-hidden />
@@ -301,7 +309,7 @@ function DataControls() {
             Delete everything? Only a backup file can bring it back.
           </p>
           <div className="flex gap-2">
-            <button type="button" onClick={deleteAll} className="btn-3d flex-1 bg-bad py-2 text-sm text-white">
+            <button type="button" onClick={deleteAll} className="btn-3d flex-1 bg-bad py-2 text-sm text-bg">
               Yes, delete
             </button>
             <button type="button" onClick={() => setConfirming(false)} className="btn-3d btn-ghost flex-1 py-2 text-sm">

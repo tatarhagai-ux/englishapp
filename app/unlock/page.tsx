@@ -55,7 +55,7 @@ function UnlockForm() {
       <button
         type="submit"
         disabled={busy || !code}
-        className="accent-gradient mt-5 w-full rounded-xl py-3 font-semibold text-white disabled:opacity-50"
+        className="accent-gradient mt-5 w-full rounded-xl py-3 font-semibold text-on-accent disabled:opacity-50"
       >
         {busy ? "Checking..." : "Unlock"}
       </button>
