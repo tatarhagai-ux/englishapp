@@ -1,13 +1,12 @@
 import "server-only";
 import { env, NotConfiguredError } from "@/lib/env";
 import { ProviderError } from "@/lib/providers/errors";
-import { DEFAULT_STT_MODEL, FALLBACK_STT_MODEL } from "@/content/stt-models";
+import { DEFAULT_STT_MODEL, FALLBACK_STT_MODELS } from "@/content/stt-models";
 
 /**
  * Speech-to-text through OpenRouter's transcription endpoint, on the same key as the chat.
  * The learner's own mistakes have to survive ("I bought new phone"), or the report can't
- * catch them. Every model tidies up a little, so he can compare them on his voice in
- * Settings (content/stt-models.ts). STT_MODEL changes the default.
+ * catch them. Which model and why: content/stt-models.ts. STT_MODEL changes the default.
  */
 const ENDPOINT = "https://openrouter.ai/api/v1/audio/transcriptions";
 const TIMEOUT_MS = 20_000;
@@ -35,6 +34,15 @@ export function dropPhantom(text: string): string {
   return PHANTOMS.some((p) => p.test(t)) ? "" : t;
 }
 
+/** Scribe notes sounds in brackets, "(laughter)"; they aren't words he said. */
+export function dropSoundTags(text: string): string {
+  return text
+    .replace(/[([](?:[a-z]+(?: [a-z]+){0,3})[)\]]/g, " ")
+    .replace(/\s+([.,!?])/g, "$1")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 interface TranscribeInput {
   audioBase64: string;
   format: AudioFormat;
@@ -48,14 +56,19 @@ interface TranscribeInput {
 }
 
 export async function transcribe(input: TranscribeInput): Promise<{ text: string; costUsd: number }> {
-  const model = input.model ?? env.STT_MODEL ?? DEFAULT_STT_MODEL;
-  try {
-    return await transcribeWith(model, input);
-  } catch (err) {
-    const refused = err instanceof ProviderError && [400, 404, 422, 502, 503].includes(err.status);
-    if (!refused || input.exact || model === FALLBACK_STT_MODEL || input.signal?.aborted) throw err;
-    return transcribeWith(FALLBACK_STT_MODEL, input);
+  const first = input.model ?? env.STT_MODEL ?? DEFAULT_STT_MODEL;
+  const models = input.exact ? [first] : [first, ...FALLBACK_STT_MODELS.filter((m) => m !== first)];
+  for (const [i, model] of models.entries()) {
+    try {
+      return await transcribeWith(model, input);
+    } catch (err) {
+      const refused = err instanceof ProviderError && [400, 404, 422, 502, 503].includes(err.status);
+      if (!refused || i === models.length - 1 || input.signal?.aborted) throw err;
+      // Named in the log, so a default that never works doesn't go unnoticed.
+      console.warn(`speech model ${model} refused (${err.status}), trying ${models[i + 1]}`);
+    }
   }
+  throw new ProviderError("openrouter", 502, "no speech model answered");
 }
 
 async function transcribeWith(model: string, input: TranscribeInput): Promise<{ text: string; costUsd: number }> {
@@ -88,5 +101,5 @@ async function transcribeWith(model: string, input: TranscribeInput): Promise<{ 
     throw new ProviderError("openrouter", res.status, detail || res.statusText);
   }
   const json = (await res.json()) as { text?: string; usage?: { cost?: number } };
-  return { text: dropPhantom(json.text ?? ""), costUsd: Number(json.usage?.cost ?? 0) || 0 };
+  return { text: dropPhantom(dropSoundTags(json.text ?? "")), costUsd: Number(json.usage?.cost ?? 0) || 0 };
 }

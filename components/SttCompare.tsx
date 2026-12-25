@@ -7,6 +7,7 @@ import { DEFAULT_STT_MODEL, STT_MODELS, STT_TEST_SENTENCES, type SttModelId } fr
 import { recordUtterance, SttError, transcribeRecording } from "@/lib/client/server-stt";
 import { learner } from "@/lib/client/learner";
 import { usePrefs } from "@/lib/client/prefs";
+import { dropFillers } from "@/lib/text/fillers";
 import { wordForWord } from "@/lib/text/word-for-word";
 
 type Result = { text: string } | "loading" | "failed";
@@ -49,7 +50,7 @@ export function SttCompare() {
           const result = await transcribeRecording(rec, "en", m.id).then(
             (r): Result => {
               if (r.costUsd) learner.addSpend(null, r.costUsd);
-              return { text: r.text };
+              return { text: dropFillers(r.text) };
             },
             (): Result => "failed",
           );

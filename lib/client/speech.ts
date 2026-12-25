@@ -4,6 +4,7 @@ import type * as SpeechSdk from "microsoft-cognitiveservices-speech-sdk";
 import { fetchSpeech, TtsRequestError } from "./tts";
 import { chooseAlternative } from "@/lib/text/compare";
 import { readPrefs } from "./prefs";
+import { dropFillers } from "@/lib/text/fillers";
 import { canRecordAudio, recordUtterance, serverSttReady, SttError, transcribeRecording } from "./server-stt";
 import { diffWords } from "@/lib/text/diff";
 import {
@@ -385,8 +386,9 @@ async function recognizeOnceOnServer(
     opts.onChecking?.();
     const { text, costUsd } = await transcribeRecording(rec, language.startsWith("he") ? "he" : "en");
     if (costUsd) opts.onCost?.(costUsd);
-    if (!text) throw new SpeechSetupError("no_speech");
-    return wordResult(text, reference, rec.seconds);
+    const words = dropFillers(text);
+    if (!words) throw new SpeechSetupError("no_speech");
+    return wordResult(words, reference, rec.seconds);
   } catch (err) {
     throw fromSttError(err);
   }

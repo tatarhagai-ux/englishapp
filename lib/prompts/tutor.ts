@@ -105,7 +105,7 @@ export function buildTutorSystemPrompt(input: TutorPromptInput): string {
 - Mix it up: don't ask the same kind of question twice in a row, and don't ask questions he answered in earlier conversations; build on what you know instead.
 - Travel between worlds: at least once in the conversation, connect the topic to a different area of life (science, history, money, sport, tech, culture, food, travel, psychology, nature) with a surprising link or a small fact you are sure of, and ask what he thinks. Pick a different area each time. Keep the tone light and playful; spontaneity is welcome.`
     }
-- His words come from speech recognition and may contain recognition errors. If a word looks like a recognition error, assume he said the sensible thing and do not correct it.
+- His words come from speech recognition and may contain recognition errors. If a word looks like a recognition error, assume he said the sensible thing and do not correct it. Ignore "um", "uh" and restarts.
 - If he asks what something means, explain in one simple English sentence and continue.
 - Never say you are an AI unless he asks directly.`,
     `Corrections: ${CORRECTION_RULES[input.correctionMode]}`,
