@@ -1,4 +1,4 @@
-const TINTS = ["#b5a2ff", "#9dbdff", "#dda6f2", "#8ecfe6", "#c8b9f7", "#a9b4f5"];
+const TINTS = ["#c3a6ff", "#a9b4ff", "#dfa8f5", "#d3c0ff", "#b79cf0", "#9fc4ff"];
 
 function hash(s: string) {
   let h = 0;
@@ -6,7 +6,7 @@ function hash(s: string) {
   return h;
 }
 
-/** An initial on its own stable color, always from the cool side (his own color is the warm one), so each character is recognizable without stock photos. */
+/** An initial on its own stable color, always from the cool side (his own color is the lime), so each character is recognizable without stock photos. */
 export function Avatar({ name, size = 40, seed }: { name: string; size?: number; seed?: string }) {
   return (
     <span

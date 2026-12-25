@@ -5,99 +5,99 @@
  * phone in a dim office), with a light variant for bright daylight use.
  */
 :root {
-  --bg: #140f1b;
-  --bg-elev: #1f1829;
-  --bg-elev-2: #2b2239;
-  --line: #382d49;
-  --text: #fbf4ee;
-  --text-dim: #c3b7c9;
-  --text-faint: #a89bb1;
+  --bg: #0f120b;
+  --bg-elev: #1a1f13;
+  --bg-elev-2: #262d1c;
+  --line: #343d27;
+  --text: #f6f9ee;
+  --text-dim: #b9c1a8;
+  --text-faint: #9fa88d;
   /*
-   * Every voice has a color. His is warm (accent, persimmon) and the other side's is cool
-   * (accent-2, lilac), in the bubbles, the live wave and the wave in the summary.
+   * Every voice has a color. His is electric lime (accent) and the other side's is
+   * light violet (accent-2), in the bubbles, the live wave and the wave in the summary.
    */
-  --accent: #ff7a45;
-  --on-accent: #260c02;
-  --pop: #ffe6d1;
-  --on-pop: #2a1206;
-  --accent-ink: #ff9a70;
+  --accent: #c6f432;
+  --on-accent: #151d00;
+  --pop: #eef5d8;
+  --on-pop: #1a2205;
+  --accent-ink: #c6f432;
   --xp-ink: #ffd58a;
-  --accent-2-ink: #bfaeff;
-  --accent-2: #b5a2ff;
-  --accent-soft: rgba(255, 122, 69, 0.13);
-  --good: #8fdcae;
+  --accent-2-ink: #c3a6ff;
+  --accent-2: #c3a6ff;
+  --accent-soft: rgba(198, 244, 50, 0.12);
+  --good: #7fe3b0;
   --warn: #ffd58a;
   --bad: #ff8f9f;
-  --ring: rgba(255, 154, 112, 0.75);
+  --ring: rgba(198, 244, 50, 0.7);
   /* Status colors: done, saved, streak. */
-  --accent-deep: #c9521f;
-  --go: #8fdcae;
-  --go-deep: #5aa87a;
+  --accent-deep: #93b81c;
+  --go: #7fe3b0;
+  --go-deep: #4fae80;
   --go-ink: #0a2114;
   --xp: #ffd58a;
-  --streak: #ff9a70;
+  --streak: #ffa466;
   color-scheme: dark;
 }
 
 /* Light: chosen in Settings, or "Auto" on a phone set to light. */
 :root[data-theme="light"] {
-  --bg: #fbf5f0;
+  --bg: #f6f8ef;
   --bg-elev: #ffffff;
-  --bg-elev-2: #f3e9e2;
-  --line: #e4d6cc;
-  --text: #24182c;
-  --text-dim: #5a4b62;
-  --text-faint: #6a5a72;
-  --accent: #b03c0c;
+  --bg-elev-2: #e9eedb;
+  --line: #d5dcc2;
+  --text: #1a2010;
+  --text-dim: #4c543d;
+  --text-faint: #5a624a;
+  --accent: #4a6200;
   --on-accent: #ffffff;
-  --pop: #4a3357;
+  --pop: #2e3a1a;
   --on-pop: #ffffff;
-  --accent-ink: #a0360a;
+  --accent-ink: #465d00;
   --xp-ink: #7a5200;
-  --accent-2-ink: #5a41c2;
-  --accent-2: #5a41c2;
-  --accent-soft: rgba(176, 60, 12, 0.08);
-  --good: #1f6b41;
+  --accent-2-ink: #6a3fc4;
+  --accent-2: #6a3fc4;
+  --accent-soft: rgba(74, 98, 0, 0.09);
+  --good: #11694a;
   --warn: #7a5200;
   --bad: #a8234a;
-  --ring: rgba(176, 60, 12, 0.55);
-  --accent-deep: #8a2f09;
-  --go: #1f6b41;
-  --go-deep: #175232;
+  --ring: rgba(74, 98, 0, 0.55);
+  --accent-deep: #384a00;
+  --go: #11694a;
+  --go-deep: #0c4f37;
   --go-ink: #ffffff;
   --xp: #c98a12;
-  --streak: #a0360a;
+  --streak: #9c430a;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
-    --bg: #fbf5f0;
+    --bg: #f6f8ef;
     --bg-elev: #ffffff;
-    --bg-elev-2: #f3e9e2;
-    --line: #e4d6cc;
-    --text: #24182c;
-    --text-dim: #5a4b62;
-    --text-faint: #6a5a72;
-    --accent: #b03c0c;
+    --bg-elev-2: #e9eedb;
+    --line: #d5dcc2;
+    --text: #1a2010;
+    --text-dim: #4c543d;
+    --text-faint: #5a624a;
+    --accent: #4a6200;
     --on-accent: #ffffff;
-    --pop: #4a3357;
+    --pop: #2e3a1a;
     --on-pop: #ffffff;
-    --accent-ink: #a0360a;
+    --accent-ink: #465d00;
     --xp-ink: #7a5200;
-    --accent-2-ink: #5a41c2;
-    --accent-2: #5a41c2;
-    --accent-soft: rgba(176, 60, 12, 0.08);
-    --good: #1f6b41;
+    --accent-2-ink: #6a3fc4;
+    --accent-2: #6a3fc4;
+    --accent-soft: rgba(74, 98, 0, 0.09);
+    --good: #11694a;
     --warn: #7a5200;
     --bad: #a8234a;
-    --ring: rgba(176, 60, 12, 0.55);
-    --accent-deep: #8a2f09;
-    --go: #1f6b41;
-    --go-deep: #175232;
+    --ring: rgba(74, 98, 0, 0.55);
+    --accent-deep: #384a00;
+    --go: #11694a;
+    --go-deep: #0c4f37;
     --go-ink: #ffffff;
     --xp: #c98a12;
-    --streak: #a0360a;
+    --streak: #9c430a;
     color-scheme: light;
   }
 }
