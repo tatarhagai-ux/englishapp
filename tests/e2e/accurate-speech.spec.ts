@@ -57,3 +57,33 @@ test("settings: choose between accurate recognition and the phone's own", async 
   await expect(choice.getByRole("button", { name: "Phone's own" })).toHaveAttribute("aria-pressed", "true");
   expect(posted).toBe(0);
 });
+
+test("settings: compare the speech models on his own voice and pick the one that keeps his words", async ({ page }) => {
+  await fakeMic(page);
+  await page.route("**/api/transcribe", async (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { available: true } });
+    const { model, exact } = route.request().postDataJSON() as { model: string; exact: boolean };
+    expect(exact).toBe(true);
+    if (model === "deepgram/nova-3") return route.fulfill({ status: 404, json: { error: "provider_error" } });
+    const kept = model === "openai/whisper-1";
+    await route.fulfill({
+      json: {
+        text: kept
+          ? "Yesterday I go to the office and I buy new phone for my mother."
+          : "Yesterday I went to the office and I bought a new phone for my mother.",
+        costUsd: 0.0001,
+      },
+    });
+  });
+  await page.goto("/settings");
+  await page.getByRole("button", { name: /Compare on your voice/ }).click();
+  await page.getByRole("button", { name: "Record" }).click();
+  const list = page.getByRole("list", { name: "What each one wrote" });
+  await expect(list.getByText("Word for word")).toHaveCount(1, { timeout: 15_000 });
+  await expect(list.getByText("3 words different")).toHaveCount(2);
+  await expect(list.getByText("Not available right now.")).toBeVisible();
+  const best = list.getByRole("listitem").filter({ hasText: "Whisper 1" });
+  await best.getByRole("button", { name: "Use this one" }).click();
+  await expect(best.getByRole("button", { name: "In use" })).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("sw_prefs_v1")!).sttModel)).toBe("openai/whisper-1");
+});

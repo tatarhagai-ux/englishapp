@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
+import type { SttModelId } from "@/content/stt-models";
 import { DEFAULT_TUTOR_VOICE_ID, defaultMix } from "@/content/voices";
 
 /**
@@ -36,6 +37,8 @@ export interface Prefs {
    * instead of the phone's own recognizer. Well under a cent a conversation, so it's on.
    */
   accurateSpeech: boolean;
+  /** The speech model he picked after comparing; null = the app's default. */
+  sttModel: SttModelId | null;
   /** Tap mode: show what was heard and wait for Send. Off = it goes out on stop, with an Edit button. */
   checkBeforeSend: boolean;
   /** Which round of default changes this device already got (see load). */
@@ -57,6 +60,7 @@ const DEFAULTS: Prefs = {
   theme: "dark",
   voiceTipSeen: false,
   accurateSpeech: true,
+  sttModel: null,
   checkBeforeSend: false,
   revision: 3,
 };

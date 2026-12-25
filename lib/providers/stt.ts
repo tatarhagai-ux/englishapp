@@ -1,16 +1,15 @@
 import "server-only";
 import { env, NotConfiguredError } from "@/lib/env";
 import { ProviderError } from "@/lib/providers/errors";
+import { DEFAULT_STT_MODEL, FALLBACK_STT_MODEL } from "@/content/stt-models";
 
 /**
  * Speech-to-text through OpenRouter's transcription endpoint, on the same key as the chat.
- * Whisper Large V3 Turbo is the default, with whisper-1 behind it: it transcribes the sound rather than rewriting it, so a learner's
- * "I bought new phone" stays that way for the report to catch. STT_MODEL can swap models.
+ * The learner's own mistakes have to survive ("I bought new phone"), or the report can't
+ * catch them. Every model tidies up a little, so he can compare them on his voice in
+ * Settings (content/stt-models.ts). STT_MODEL changes the default.
  */
 const ENDPOINT = "https://openrouter.ai/api/v1/audio/transcriptions";
-export const DEFAULT_STT_MODEL = "openai/whisper-large-v3-turbo";
-/** Used when the default is refused (renamed, or not served right now). */
-export const FALLBACK_STT_MODEL = "openai/whisper-1";
 const TIMEOUT_MS = 20_000;
 
 export type AudioFormat = "webm" | "ogg" | "m4a" | "wav" | "mp3" | "aac" | "flac";
@@ -41,16 +40,20 @@ interface TranscribeInput {
   format: AudioFormat;
   /** English answers, or Hebrew when he's stuck and says it in Hebrew. */
   language?: "en" | "he";
+  /** His choice in Settings. */
+  model?: string;
+  /** Comparing models: report a failure instead of quietly using another model. */
+  exact?: boolean;
   signal?: AbortSignal;
 }
 
 export async function transcribe(input: TranscribeInput): Promise<{ text: string; costUsd: number }> {
-  const model = env.STT_MODEL ?? DEFAULT_STT_MODEL;
+  const model = input.model ?? env.STT_MODEL ?? DEFAULT_STT_MODEL;
   try {
     return await transcribeWith(model, input);
   } catch (err) {
     const refused = err instanceof ProviderError && [400, 404, 422, 502, 503].includes(err.status);
-    if (!refused || model === FALLBACK_STT_MODEL || input.signal?.aborted) throw err;
+    if (!refused || input.exact || model === FALLBACK_STT_MODEL || input.signal?.aborted) throw err;
     return transcribeWith(FALLBACK_STT_MODEL, input);
   }
 }

@@ -7,6 +7,7 @@ import { BookOpen, ChevronRight, Download, RefreshCw, ShieldCheck, Trash2, Uploa
 import { learner } from "@/lib/client/learner";
 import { usePrefs, type Prefs } from "@/lib/client/prefs";
 import { voiceById } from "@/content/voices";
+import { SttCompare } from "./SttCompare";
 import { Segmented } from "./Segmented";
 import { Avatar } from "./Avatar";
 import { SyncSettings } from "./SyncSettings";
@@ -102,6 +103,7 @@ export function SettingsForm({ budgetUsd }: { budgetUsd: number }) {
             ]}
           />
         </Field>
+        {prefs.accurateSpeech && <SttCompare />}
         <Field
           label="After you finish talking"
           hint={
