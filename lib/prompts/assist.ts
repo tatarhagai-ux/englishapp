@@ -8,11 +8,26 @@ import { LEARNER_PROFILE } from "./learner";
  * without guessing: hint (what could I say?), better (say my last sentence naturally),
  * simplify (what did they say?), translate (to Hebrew).
  */
+/** Text from the conversation: cut to size, so a long line still gets help. */
+const line = (max: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .transform((t) => t.slice(0, max));
+
 export const assistRequest = z.discriminatedUnion("mode", [
-  z.object({ mode: z.literal("hint"), history: z.array(turn).min(1).max(40), task: z.string().max(400) }),
-  z.object({ mode: z.literal("better"), text: z.string().trim().min(1).max(600) }),
-  z.object({ mode: z.literal("simplify"), text: z.string().trim().min(1).max(800) }),
-  z.object({ mode: z.literal("translate"), text: z.string().trim().min(1).max(800) }),
+  z.object({
+    mode: z.literal("hint"),
+    history: z
+      .array(turn)
+      .min(1)
+      .transform((h) => h.slice(-40)),
+    task: z.string().max(400),
+  }),
+  z.object({ mode: z.literal("better"), text: line(600) }),
+  z.object({ mode: z.literal("simplify"), text: line(800) }),
+  z.object({ mode: z.literal("translate"), text: line(800) }),
   z.object({
     mode: z.literal("define"),
     items: z.array(z.string().trim().min(1).max(120)).min(1).max(30),

@@ -4,6 +4,7 @@ import { GeistMono } from "geist/font/mono";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { SyncBoot } from "@/components/SyncBoot";
 import { ThemeSync } from "@/components/ThemeSync";
+import { env } from "@/lib/env";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -34,7 +35,7 @@ const THEME_SCRIPT = `try{var t=JSON.parse(localStorage.getItem("sw_prefs_v1")||
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" dir="ltr" data-theme="dark" suppressHydrationWarning>
+    <html lang="en" dir="ltr" data-theme="dark" data-budget={env.MONTHLY_BUDGET_USD} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>

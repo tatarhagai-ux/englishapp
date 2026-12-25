@@ -34,7 +34,7 @@ export interface Prefs {
   voiceTipSeen: boolean;
   /**
    * Write down what he says with a speech model on the server (much better with an accent)
-   * instead of the phone's own recognizer. Well under a cent a conversation, so it's on.
+   * instead of the phone's own recognizer. About 2 cents a conversation.
    */
   accurateSpeech: boolean;
   /** The speech model he picked after comparing; null = the app's default. */
@@ -66,6 +66,12 @@ const DEFAULTS: Prefs = {
 };
 
 const listeners = new Set<() => void>();
+/** Told about changes he makes here (not ones that arrive from sync). */
+const changeListeners = new Set<(patch: Partial<Prefs>) => void>();
+export function onPrefsChange(cb: (patch: Partial<Prefs>) => void): () => void {
+  changeListeners.add(cb);
+  return () => changeListeners.delete(cb);
+}
 let snapshot: Prefs | null = null;
 
 function load(): Prefs {
@@ -108,16 +114,21 @@ export function readPrefs(): Prefs {
   return typeof window === "undefined" ? DEFAULTS : getSnapshot();
 }
 
+export function writePrefs(patch: Partial<Prefs>) {
+  snapshot = { ...getSnapshot(), ...patch };
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify(snapshot));
+  } catch {
+    // Storage unavailable: keep the in-memory value for this visit.
+  }
+  listeners.forEach((l) => l());
+}
+
 export function usePrefs(): [Prefs, (patch: Partial<Prefs>) => void] {
   const prefs = useSyncExternalStore(subscribe, getSnapshot, () => DEFAULTS);
   const update = useCallback((patch: Partial<Prefs>) => {
-    snapshot = { ...getSnapshot(), ...patch };
-    try {
-      window.localStorage.setItem(KEY, JSON.stringify(snapshot));
-    } catch {
-      // Storage unavailable: keep the in-memory value for this visit.
-    }
-    listeners.forEach((l) => l());
+    writePrefs(patch);
+    changeListeners.forEach((l) => l(patch));
   }, []);
   return [prefs, update];
 }

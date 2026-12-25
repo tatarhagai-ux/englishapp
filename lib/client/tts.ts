@@ -8,6 +8,7 @@ import {
   speakInBrowser,
   stopSpeaking,
 } from "./browser-speech";
+import { budgetNow } from "./budget";
 import { learner } from "./learner";
 
 export type TtsError = "not_configured" | "unauthorized" | "budget" | "network" | "provider";
@@ -21,6 +22,8 @@ export class TtsRequestError extends Error {
 let failuresInARow = 0;
 
 export async function fetchSpeech(text: string, voiceId: string, rate: number, signal?: AbortSignal): Promise<Blob> {
+  // Over the cap the phone's own voice, which is free, reads it instead.
+  if (budgetNow() === "blocked") throw new TtsRequestError("budget");
   const res = await fetch("/api/tts", {
     method: "POST",
     headers: { "content-type": "application/json" },

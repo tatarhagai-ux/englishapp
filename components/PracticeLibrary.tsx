@@ -339,8 +339,8 @@ function Suggested({ state }: { state: ReturnType<typeof useLearner> }) {
       </p>
       <p className="mt-1 text-xl font-black leading-tight">{s.title}</p>
       <p className="mt-1 text-sm font-bold">{s.why}</p>
-      <div className="mt-4 flex items-center gap-3">
-        <Link href={s.href} className="btn-3d btn-go flex flex-1 items-center justify-center gap-2 py-3">
+      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-4">
+        <Link href={s.href} className="btn-3d btn-go flex min-w-40 flex-1 items-center justify-center gap-2 px-3 py-3">
           Start · {s.minutes} min <ArrowRight className="size-4" aria-hidden />
         </Link>
         {list.length > 1 && (

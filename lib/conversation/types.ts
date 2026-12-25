@@ -8,9 +8,19 @@ export type TurnInput = z.infer<typeof turnInput>;
 export const correctionMode = z.enum(["off", "gentle", "precise"]);
 export type CorrectionMode = z.infer<typeof correctionMode>;
 
+/** Several minutes of non-stop speech. */
+export const TURN_MAX_CHARS = 6000;
+/** Hours of talking. "Keep talking" has no limit, so this only guards against nonsense. */
+export const HISTORY_MAX_TURNS = 1000;
+
 export const turn = z.object({
   role: z.enum(["learner", "tutor"]),
-  text: z.string().trim().min(1).max(1200),
+  // Cut rather than refused: one very long answer must not block the whole conversation.
+  text: z
+    .string()
+    .trim()
+    .min(1)
+    .transform((t) => t.slice(0, TURN_MAX_CHARS)),
   input: turnInput.optional(),
 });
 export type Turn = z.infer<typeof turn>;
@@ -30,7 +40,7 @@ export function clampChat(text: string, max: number): string {
 /** Body of POST /api/chat. The server is stateless: the client sends the context it needs. */
 export const chatRequest = z.object({
   scenarioId: z.string().min(1).max(80),
-  history: z.array(turn).max(80),
+  history: z.array(turn).max(HISTORY_MAX_TURNS),
   correctionMode: correctionMode.default("gentle"),
   targetKeys: z.array(z.string().max(60)).max(5).default([]),
   /** Phrases he is learning; the tutor creates chances to use them. */

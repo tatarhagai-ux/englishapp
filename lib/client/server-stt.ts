@@ -1,6 +1,7 @@
 "use client";
 
 import { createSpeechGate, rms } from "./speech-gate";
+import { budgetNow } from "./budget";
 import { readPrefs } from "./prefs";
 import type { SttModelId } from "@/content/stt-models";
 
@@ -26,6 +27,8 @@ let probe: Promise<boolean> | null = null;
  * a network blip or a not-yet-unlocked app is asked again next time.
  */
 export function serverSttReady(): Promise<boolean> {
+  // Over the monthly cap: the phone's own recognizer, which is free.
+  if (budgetNow() === "blocked") return Promise.resolve(false);
   if (available !== null) return Promise.resolve(available);
   probe ??= fetch("/api/transcribe")
     .then(async (r) => {

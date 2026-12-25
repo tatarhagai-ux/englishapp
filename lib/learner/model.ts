@@ -142,6 +142,8 @@ export interface LearnerState {
   memory?: MemoryItem[];
   /** How each week felt to him, by the Sunday it started ("2026-10-25"). */
   feelings?: Record<string, WeekFeeling>;
+  /** His settings (lib/client/prefs-sync.ts) and when he last changed one; the newest wins. */
+  settings?: { at: string; values: Record<string, unknown> };
   /** Set by "Delete all". Sync drops anything older from other devices. */
   resetAt?: string;
   /** Set when a backup is restored: a "Delete all" from before it no longer applies. */
